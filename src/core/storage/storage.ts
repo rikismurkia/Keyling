@@ -34,7 +34,7 @@ function readKeyStat(v: unknown): KeyStat | null {
     reactionMs: numOrNull(v.reactionMs),
     lastPracticed: num(v.lastPracticed, 0),
     stableSegments: Math.max(0, Math.floor(num(v.stableSegments, 0))),
-    introducedAt: Math.max(0, Math.floor(num(v.introducedAt, 0))),
+    introducedAt: Math.floor(num(v.introducedAt, 0)),
   };
 }
 
@@ -93,6 +93,7 @@ function readProfile(v: unknown, ui: "lt" | "en"): Profile | null {
     avatar: oneOf(v.avatar, AVATARS, "fox"),
     createdAt: num(v.createdAt, Date.now()),
     introDone: bool(v.introDone, false),
+    placementPending: bool(v.placementPending, false),
     settings: readSettings(v.settings, ui),
     progress,
     sessions: sessions as unknown as Profile["sessions"],

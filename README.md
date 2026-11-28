@@ -25,6 +25,7 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 - F/J pamoka: blokelių naikinimas, monstras mokymosi arba ramiame režime, pauzė (Esc, fokuso praradimas, paslėptas skirtukas).
 - Adaptyvus branduolys: klavišų statistika, silpnų klavišų svoriai, atrakinimas tik su pakankamais duomenimis ir stabiliu rezultatu.
 - Atkarpos ir sesijos rezultatai, progresas localStorage, keli profiliai, JSON eksportas ir importas.
+- Pagalbos mažinimas, naujo klavišo pristatymas, atrakinimo eigos paaiškinimas, gebėjimų patikrinimas patyrusiems (2 etapas).
 - Išdėstymai: US QWERTY ir lietuvių numerinis (Windows „Lithuanian“, Linux xkb `lt`).
 
 ## Kur kas konfigūruojama
@@ -34,6 +35,8 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 | Mokymo slenksčiai, mišinys 50/30/20, tempai | `src/core/learning/config.ts` |
 | Atkarpos ir sesijos trukmė | `src/core/game/session.ts` (`SEGMENT_SECONDS`, `SESSION_SECONDS`) |
 | Monstro tempas | `src/core/game/monster.ts` |
+| Pagalbos mažinimo uždelsimai | `src/core/learning/assist.ts` |
+| Gebėjimų patikrinimo slenksčiai | `src/core/learning/placement.ts` (`PLACEMENT`) |
 
 ## Kaip pridėti
 

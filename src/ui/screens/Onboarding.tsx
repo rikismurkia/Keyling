@@ -15,6 +15,7 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<Avatar>("fox");
   const [settings, setSettings] = useState<Settings>(newProfileSettings(ui));
+  const [check, setCheck] = useState(false);
 
   const chooseUi = (lang: UiLanguage) => {
     setUi(lang);
@@ -91,10 +92,23 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (compat.ok) createProfile(name.trim(), avatar, { ...settings, uiLanguage: ui });
+              if (compat.ok) createProfile(name.trim(), avatar, { ...settings, uiLanguage: ui }, check);
             }}
           >
             <LearningChoices t={t} settings={settings} onChange={setSettings} />
+            <fieldset className="kl-field">
+              <legend>{t("startChoice")}</legend>
+              <div className="kl-options">
+                <label className="kl-option">
+                  <input type="radio" name="start" checked={!check} onChange={() => setCheck(false)} />
+                  <span><strong>{t("startFresh")}</strong></span>
+                </label>
+                <label className="kl-option">
+                  <input type="radio" name="start" checked={check} onChange={() => setCheck(true)} />
+                  <span><strong>{t("startCheck")}</strong></span>
+                </label>
+              </div>
+            </fieldset>
             <div className="kl-card-actions">
               <button type="button" className="kl-btn" onClick={() => setStep(1)}>
                 {t("back")}

@@ -6,6 +6,8 @@ import { Hands } from "../../scene/Hands";
 import { VirtualKeyboard } from "../../scene/VirtualKeyboard";
 import { formatPercent, keyLabel, type Translator } from "../../i18n/strings";
 import { updateProfile } from "../store";
+import { unlockLine } from "../unlockText";
+import { findStroke } from "../../core/layouts/layouts";
 import { GameController } from "./controller";
 
 const STEP = 84; // px between blocks
@@ -41,6 +43,7 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
   const playerRef = useRef<HTMLDivElement>(null);
   const monsterRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
+  const [, forceRender] = useState(0);
   const [monsterMood, setMonsterMood] = useState<MonsterMood>(s.mode === "calm" ? "stroll" : "chasing");
   const moodRef = useRef(monsterMood);
   const xs = useMemo(() => blockXs(view.blocks), [view.blocks]);
@@ -122,8 +125,18 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
   const fingerText = view.target?.fingers[0] ? t(`finger_${view.target.fingers[0]}` as never) : "";
   const shiftNeeded = view.target?.modifiers.find((m) => m.startsWith("Shift"));
   const helpLevel = view.wrongStreak >= 3 ? 2 : view.wrongStreak >= 1 ? 1 : 0;
+  // Fading help: highlight at once for new keys, after a hesitation for known ones.
+  const assist = view.assist;
+  const sinceBlock = performance.now() - view.blockSince;
+  const highlightOn = sinceBlock >= assist.delayMs;
   const showKeyboard = s.showKeyboard || helpLevel === 2;
-  const showHands = s.showHands || helpLevel === 2;
+  const showHands = (s.showHands && assist.showHands) || helpLevel === 2;
+
+  useEffect(() => {
+    if (highlightOn || view.phase !== "playing") return;
+    const id = window.setTimeout(() => forceRender((n) => n + 1), assist.delayMs - sinceBlock + 20);
+    return () => window.clearTimeout(id);
+  });
 
   const toggle = (key: "sound" | "showKeyboard") =>
     updateProfile(profile.id, (p) => ({ ...p, settings: { ...p.settings, [key]: !p.settings[key] } }));
@@ -213,10 +226,10 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
           {current && (
             <>
               <span className="kl-hint-key">{keyLabel(current.char, t)}</span>
-              <span className="kl-hint-finger">
-                {fingerText}
-                {shiftNeeded && ` ${t("withShift", { side: shiftNeeded === "ShiftLeft" ? t("shiftLeft") : t("shiftRight") })}`}
-                {view.target?.modifiers.includes("AltRight") && ` ${t("withAltGr")}`}
+              <span className="kl-hint-finger" data-testid="finger-hint">
+                {highlightOn && fingerText}
+                {highlightOn && shiftNeeded && ` ${t("withShift", { side: shiftNeeded === "ShiftLeft" ? t("shiftLeft") : t("shiftRight") })}`}
+                {highlightOn && view.target?.modifiers.includes("AltRight") && ` ${t("withAltGr")}`}
               </span>
               {recentFeedback?.kind === "wrong" && recentFeedback.capsLock && <span className="kl-hint-warn">{t("capsLock")}</span>}
             </>
@@ -228,14 +241,14 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
             {showKeyboard && (
               <VirtualKeyboard
                 layout={controller.layout}
-                targetCode={view.target?.code ?? null}
-                modifierCodes={view.target?.modifiers ?? []}
+                targetCode={highlightOn ? (view.target?.code ?? null) : null}
+                modifierCodes={highlightOn ? (view.target?.modifiers ?? []) : []}
                 wrongCode={recentFeedback?.kind === "wrong" ? recentFeedback.wrongCode : null}
                 emphasize={helpLevel > 0}
                 unlocked={view.unlockedSet}
               />
             )}
-            {showHands && <Hands fingers={view.target?.fingers ?? []} />}
+            {showHands && <Hands fingers={highlightOn ? (view.target?.fingers ?? []) : []} />}
           </div>
         )}
       </div>
@@ -266,6 +279,38 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
         </div>
       )}
 
+      {view.phase === "intro" && (
+        <div className="kl-overlay kl-overlay-light" role="dialog" aria-modal="true" aria-labelledby="newkey-title">
+          <div className="kl-card kl-newkey">
+            <p className="kl-muted">{t("newKeyTitle")}</p>
+            <h2 id="newkey-title" className="kl-newkey-chars">
+              {view.newKeys.map((c) => (
+                <span key={c}>{keyLabel(c, t)}</span>
+              ))}
+            </h2>
+            {view.newKeys.map((c) => {
+              const stroke = findStroke(controller.layout, c);
+              return stroke ? (
+                <p key={c}>
+                  <strong>{keyLabel(c, t)}</strong>: {t("newKeyText", { finger: t(`finger_${stroke.key.finger}` as never) })}
+                </p>
+              ) : null;
+            })}
+            <VirtualKeyboard
+              layout={controller.layout}
+              targetCode={findStroke(controller.layout, view.newKeys[0] ?? "")?.key.code ?? null}
+              modifierCodes={view.newKeys.slice(1).map((c) => findStroke(controller.layout, c)?.key.code ?? "")}
+              unlocked={view.unlockedSet}
+            />
+            <div className="kl-card-actions">
+              <button className="kl-btn kl-btn-primary" autoFocus onClick={() => controller.begin()}>
+                {t("startSegment")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {view.phase === "interlude" && view.segment && (
         <div className="kl-overlay kl-overlay-light" role="dialog" aria-modal="true" aria-labelledby="seg-title">
           <div className="kl-card">
@@ -282,8 +327,15 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
             </div>
             {view.segment.unlockedNow.length > 0 ? (
               <p className="kl-unlock">{t("unlocked", { keys: view.segment.unlockedNow.map((c) => keyLabel(c, t)).join(" ") })}</p>
-            ) : view.segment.blockingKey ? (
-              <p>{t("keepPracticing", { key: keyLabel(view.segment.blockingKey, t) })}</p>
+            ) : view.segment.blocking.length > 0 && view.segment.next ? (
+              <div className="kl-unlock-list">
+                <p className="kl-muted">{t("unlockTitle", { keys: view.segment.next.map((c) => keyLabel(c, t)).join(" ") })}</p>
+                <ul>
+                  {view.segment.blocking.map((k) => (
+                    <li key={k.char}>{unlockLine(k, t, s.uiLanguage)}</li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
             <div className="kl-card-actions">
               <button className="kl-btn kl-btn-primary" autoFocus onClick={() => controller.next()}>

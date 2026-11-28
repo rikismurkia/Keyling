@@ -4,6 +4,9 @@ import type { Profile } from "../../core/storage/model";
 import { PlayerCharacter, Monster } from "../../scene/Characters";
 import { formatPercent, keyLabel, type Translator } from "../../i18n/strings";
 import { orderFor, progressFor, selectProfile, useSave } from "../store";
+import { targetMsPerChar } from "../../core/learning/config";
+import { unlockProgress } from "../../core/learning/unlockProgress";
+import { unlockLine } from "../unlockText";
 
 export function stageName(t: Translator, unlocked: string[], order: string[][]): string {
   const homeRow = new Set(["f", "j", "d", "k", "s", "l", "a", ";", " ", "g", "h"]);
@@ -27,6 +30,8 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile }: {
   const next = nextGroup(progress, order);
   const last = [...profile.sessions].reverse().find((s) => s.layoutId === profile.settings.layoutId);
   const layout = getLayout(profile.settings.layoutId);
+  const blocking = next ? unlockProgress(progress, order, targetMsPerChar(profile.settings.pace)).blocking.slice(0, 3) : [];
+  const hasData = blocking.some((k) => k.attempts > 0);
 
   return (
     <main className="kl-page kl-home">
@@ -71,6 +76,13 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile }: {
               </span>
             ))}
           </div>
+          {hasData && next && (
+            <ul className="kl-home-unlock" aria-label={t("unlockTitle", { keys: next.map((c) => keyLabel(c, t)).join(" ") })}>
+              {blocking.map((k) => (
+                <li key={k.char}>{unlockLine(k, t, profile.settings.uiLanguage)}</li>
+              ))}
+            </ul>
+          )}
           <button className="kl-btn kl-btn-primary kl-btn-big" onClick={onPlay} autoFocus data-testid="continue">
             {t("continueLearning")}
           </button>

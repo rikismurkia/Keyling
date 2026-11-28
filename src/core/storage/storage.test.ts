@@ -20,6 +20,7 @@ function profile(id: string): Profile {
     avatar: "owl",
     createdAt: 1,
     introDone: true,
+    placementPending: false,
     settings: defaultSettings("lt"),
     progress: { "us-qwerty": p },
     sessions: [],
