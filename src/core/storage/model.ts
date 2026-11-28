@@ -1,0 +1,64 @@
+import type { SessionSummary } from "../game/session";
+import type { GameMode } from "../game/monster";
+import type { Pace } from "../learning/config";
+import type { LayoutProgress } from "../learning/progress";
+
+export type UiLanguage = "lt" | "en";
+export type ExerciseLanguageId = "lt" | "en";
+
+export interface Settings {
+  uiLanguage: UiLanguage;
+  exerciseLanguage: ExerciseLanguageId;
+  layoutId: string;
+  pace: Pace;
+  mode: Exclude<GameMode, "challenge">;
+  showKeyboard: boolean;
+  showHands: boolean;
+  sound: boolean;
+  /** "system" follows prefers-reduced-motion. */
+  reducedMotion: "system" | "on" | "off";
+}
+
+export const AVATARS = ["fox", "owl", "frog", "cat", "bear", "bunny"] as const;
+export type Avatar = (typeof AVATARS)[number];
+
+export interface Profile {
+  id: string;
+  name: string;
+  avatar: Avatar;
+  createdAt: number;
+  /** Finished the finger introduction. */
+  introDone: boolean;
+  settings: Settings;
+  /** Learning progress per keyboard layout. Never shared between layouts. */
+  progress: Record<string, LayoutProgress>;
+  sessions: SessionSummary[];
+}
+
+export interface SaveData {
+  version: typeof SAVE_VERSION;
+  /** UI language before any profile exists. */
+  deviceUiLanguage: UiLanguage;
+  activeProfileId: string | null;
+  profiles: Profile[];
+}
+
+export const SAVE_VERSION = 1;
+
+export function defaultSettings(ui: UiLanguage): Settings {
+  return {
+    uiLanguage: ui,
+    exerciseLanguage: ui,
+    layoutId: ui === "lt" ? "lt-numeric" : "us-qwerty",
+    pace: "calm",
+    mode: "learning",
+    showKeyboard: true,
+    showHands: true,
+    sound: true,
+    reducedMotion: "system",
+  };
+}
+
+export function emptySave(ui: UiLanguage = "lt"): SaveData {
+  return { version: SAVE_VERSION, deviceUiLanguage: ui, activeProfileId: null, profiles: [] };
+}
