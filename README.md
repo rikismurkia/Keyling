@@ -1,2 +1,51 @@
-# keyling
-A modern touch-typing adventure inspired by BabyType. Break letter blocks, outrun a playful monster, and learn all ten fingers with adaptive practice, gentle rewards, and support for multiple languages and keyboard layouts.
+# Keyling
+
+Naršyklinis spausdinimo dešimčia pirštų žaidimas: personažas keliauja pirmyn naikindamas raidžių blokelius, iš paskos seka origami monstras, o keybr principais paremtas adaptyvus mokymas po truputį įveda naujus klavišus.
+
+![Žaidimo scena](docs/screenshots/game.png)
+
+Planas ir etapai: [docs/PLAN.md](docs/PLAN.md).
+
+## Paleidimas
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # Vitest: logikos testai
+npm run e2e        # Playwright: naršyklės testai (paleidžia build + preview)
+npm run build      # produkcinė versija į dist/
+```
+
+Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `PW_CHROMIUM_PATH=/kelias/iki/chrome npm run e2e`.
+
+## Kas veikia (1 etapas)
+
+- Pirmas atidarymas: sąsajos kalba, vardas ir personažas, pratimų kalba, išdėstymas, tikslinis tempas.
+- Trumpas atraminės padėties paaiškinimas su klaviatūra ir rankų schema.
+- F/J pamoka: blokelių naikinimas, monstras mokymosi arba ramiame režime, pauzė (Esc, fokuso praradimas, paslėptas skirtukas).
+- Adaptyvus branduolys: klavišų statistika, silpnų klavišų svoriai, atrakinimas tik su pakankamais duomenimis ir stabiliu rezultatu.
+- Atkarpos ir sesijos rezultatai, progresas localStorage, keli profiliai, JSON eksportas ir importas.
+- Išdėstymai: US QWERTY ir lietuvių numerinis (Windows „Lithuanian“, Linux xkb `lt`).
+
+## Kur kas konfigūruojama
+
+| Ką keisti | Kur |
+|---|---|
+| Mokymo slenksčiai, mišinys 50/30/20, tempai | `src/core/learning/config.ts` |
+| Atkarpos ir sesijos trukmė | `src/core/game/session.ts` (`SEGMENT_SECONDS`, `SESSION_SECONDS`) |
+| Monstro tempas | `src/core/game/monster.ts` |
+
+## Kaip pridėti
+
+**Sąsajos kalbą:** `src/i18n/strings.ts` nukopijuok `en` lentelę, išversk ir įtrauk į `STRINGS`; pridėk kodą prie `UiLanguage` (`src/core/storage/model.ts`). Testas patikrins, kad netrūksta raktų ir vietos žymų.
+
+**Pratimų kalbą:** `src/core/languages/languages.ts` aprašyk abėcėlę ir žodžių sąrašą (tik tos kalbos raidės), įtrauk į `LANGUAGES` ir `ExerciseLanguageId`.
+
+**Klaviatūros išdėstymą:** `src/core/layouts/layouts.ts` aprašyk simbolius kiekvienam fiziniam klavišui (`base`, `shift`, `altgr`, `altgrShift`), mokymo tvarką ir šaltinį, pagal kurį patikrinai. Kol duomenys nepatikrinti, laikyk `status: "draft"`: tokie išdėstymai žaidėjams nerodomi.
+
+## Žinomi ribojimai
+
+- Skaičiai lietuviškame numeriniame išdėstyme renkami per AltGr; jų pamokos dar nėra.
+- „Dead key“ ir IME kompozicijos neskaitomos klaida, bet jų mokymo nėra.
+- Naršyklė negali patikimai nustatyti sistemos išdėstymo; žaidimas tik pasiūlo patikrinti nustatymus, jei klavišai nuolat duoda kitus simbolius.
+- Automatiškai patikrinta tik Chromium.

@@ -1,0 +1,86 @@
+import { useSyncExternalStore } from "react";
+import { teachingOrder } from "../core/languages/compat";
+import { getLanguage } from "../core/languages/languages";
+import { getLayout } from "../core/layouts/layouts";
+import { newLayoutProgress, type LayoutProgress } from "../core/learning/progress";
+import { defaultSettings, type Avatar, type Profile, type SaveData, type Settings, type UiLanguage } from "../core/storage/model";
+import { loadSave, writeSave, type KeyValueStore } from "../core/storage/storage";
+
+function browserStore(): KeyValueStore {
+  try {
+    return window.localStorage;
+  } catch {
+    const mem = new Map<string, string>();
+    return { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) };
+  }
+}
+
+const storage = browserStore();
+let state: SaveData = loadSave(storage);
+const listeners = new Set<() => void>();
+
+function emit() {
+  for (const l of listeners) l();
+}
+
+export function getState(): SaveData {
+  return state;
+}
+
+export function setState(next: SaveData): void {
+  state = next;
+  writeSave(storage, state);
+  emit();
+}
+
+export function useSave(): SaveData {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => state,
+  );
+}
+
+export function activeProfile(s: SaveData = state): Profile | null {
+  return s.profiles.find((p) => p.id === s.activeProfileId) ?? null;
+}
+
+export function updateProfile(id: string, fn: (p: Profile) => Profile): void {
+  setState({ ...state, profiles: state.profiles.map((p) => (p.id === id ? fn(p) : p)) });
+}
+
+export function createProfile(name: string, avatar: Avatar, settings: Settings): Profile {
+  const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const profile: Profile = { id, name, avatar, createdAt: Date.now(), introDone: false, settings, progress: {}, sessions: [] };
+  setState({ ...state, activeProfileId: id, profiles: [...state.profiles, profile] });
+  return profile;
+}
+
+export function setDeviceLanguage(ui: UiLanguage): void {
+  setState({ ...state, deviceUiLanguage: ui });
+}
+
+export function selectProfile(id: string | null): void {
+  setState({ ...state, activeProfileId: id });
+}
+
+export function replaceAll(data: SaveData): void {
+  setState(data);
+}
+
+export function newProfileSettings(ui: UiLanguage): Settings {
+  return defaultSettings(ui);
+}
+
+/** Teaching order for the profile's current layout × exercise language. */
+export function orderFor(settings: Settings): string[][] {
+  return teachingOrder(getLayout(settings.layoutId), getLanguage(settings.exerciseLanguage));
+}
+
+/** Progress for the profile's current layout, created on first use. */
+export function progressFor(profile: Profile): LayoutProgress {
+  const { layoutId } = profile.settings;
+  return profile.progress[layoutId] ?? newLayoutProgress(layoutId, orderFor(profile.settings));
+}

@@ -1,0 +1,306 @@
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { Profile } from "../../core/storage/model";
+import { Backdrop } from "../../scene/Backdrop";
+import { Monster, PlayerCharacter, type MonsterMood, type PlayerMood } from "../../scene/Characters";
+import { Hands } from "../../scene/Hands";
+import { VirtualKeyboard } from "../../scene/VirtualKeyboard";
+import { formatPercent, keyLabel, type Translator } from "../../i18n/strings";
+import { updateProfile } from "../store";
+import { GameController } from "./controller";
+
+const STEP = 84; // px between blocks
+const GAP = 34; // extra px between chunks
+
+function blockXs(blocks: { gapBefore: boolean }[]): number[] {
+  const xs: number[] = [];
+  let x = 0;
+  blocks.forEach((b, i) => {
+    if (i > 0) x += STEP + (b.gapBefore ? GAP : 0);
+    xs.push(x);
+  });
+  return xs;
+}
+
+interface Props {
+  profile: Profile;
+  t: Translator;
+  reducedMotion: boolean;
+  onExit: (reportShown: boolean) => void;
+  onResults: (c: GameController) => void;
+}
+
+export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Props) {
+  const controller = useMemo(() => new GameController(profile), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const view = useSyncExternalStore(
+    (cb) => controller.subscribe(cb),
+    () => controller.view,
+  );
+  const s = profile.settings;
+  const areaRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<HTMLDivElement>(null);
+  const monsterRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const [monsterMood, setMonsterMood] = useState<MonsterMood>(s.mode === "calm" ? "stroll" : "chasing");
+  const moodRef = useRef(monsterMood);
+  const xs = useMemo(() => blockXs(view.blocks), [view.blocks]);
+  const xsRef = useRef(xs);
+  xsRef.current = xs;
+  const indexRef = useRef(view.index);
+  indexRef.current = view.index;
+
+  // Results screen when the session ends.
+  useEffect(() => {
+    if (view.phase === "done") onResults(controller);
+  }, [view.phase, controller, onResults]);
+
+  // Focus the play area so typing works immediately.
+  useEffect(() => {
+    if (view.phase === "playing") areaRef.current?.focus({ preventScroll: true });
+  }, [view.phase]);
+
+  // Pause when the tab is hidden or the window loses focus.
+  useEffect(() => {
+    const onVis = () => document.hidden && controller.pause("blur");
+    const onBlur = () => controller.pause("blur");
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [controller]);
+
+  // Animation loop: frame-rate independent, positions written straight to the DOM.
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    let cam = 0;
+    let playerX = -STEP * 0.9;
+    let first = true;
+    const loop = (now: number) => {
+      const dt = Math.min(64, now - last) / 1000;
+      last = now;
+      controller.tick(now);
+      const xsNow = xsRef.current;
+      const idx = indexRef.current;
+      const targetBlockX = xsNow[Math.min(idx, xsNow.length - 1)] ?? 0;
+      const wantPlayer = (idx >= xsNow.length ? targetBlockX + STEP : targetBlockX) - STEP * 0.95;
+      const k = reducedMotion ? 1 : Math.min(1, dt * 14);
+      playerX = first ? wantPlayer : playerX + (wantPlayer - playerX) * k;
+      const width = sceneRef.current?.clientWidth ?? 800;
+      const wantCam = playerX - width * 0.42;
+      cam = first ? wantCam : cam + (wantCam - cam) * (reducedMotion ? 1 : Math.min(1, dt * 6));
+      first = false;
+      const gap = controller.monster.gap;
+      const monsterX = playerX - 95 - Math.max(0, Math.min(gap, 8)) * 40;
+      if (worldRef.current) worldRef.current.style.transform = `translate3d(${-cam}px,0,0)`;
+      if (playerRef.current) playerRef.current.style.transform = `translate3d(${playerX - cam - 40}px,0,0)`;
+      if (monsterRef.current) monsterRef.current.style.transform = `translate3d(${monsterX - cam - 60}px,0,0)`;
+      sceneRef.current?.querySelectorAll<HTMLElement>(".kl-layer").forEach((el) => {
+        const rate = Number(el.style.getPropertyValue("--rate")) || 0;
+        const w = el.clientWidth || width;
+        el.style.transform = `translate3d(${-((cam * rate) % w)}px,0,0)`;
+      });
+      const mood: MonsterMood =
+        s.mode === "calm" ? "stroll" : controller.monster.breather > 0 ? "bump" : gap < 2 ? "close" : gap > 8 ? "tired" : "chasing";
+      if (mood !== moodRef.current) {
+        moodRef.current = mood;
+        setMonsterMood(mood);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [controller, reducedMotion, s.mode]);
+
+  const recentFeedback = view.feedback && performance.now() - view.feedback.at < 700 ? view.feedback : null;
+  const playerMood: PlayerMood =
+    view.caughtAt && performance.now() - view.caughtAt < 1200 ? "bumped" : recentFeedback?.kind === "wrong" ? "oops" : recentFeedback?.kind === "correct" ? "hop" : "idle";
+
+  const current = view.blocks[view.index];
+  const fingerText = view.target?.fingers[0] ? t(`finger_${view.target.fingers[0]}` as never) : "";
+  const shiftNeeded = view.target?.modifiers.find((m) => m.startsWith("Shift"));
+  const helpLevel = view.wrongStreak >= 3 ? 2 : view.wrongStreak >= 1 ? 1 : 0;
+  const showKeyboard = s.showKeyboard || helpLevel === 2;
+  const showHands = s.showHands || helpLevel === 2;
+
+  const toggle = (key: "sound" | "showKeyboard") =>
+    updateProfile(profile.id, (p) => ({ ...p, settings: { ...p.settings, [key]: !p.settings[key] } }));
+
+  const visible = view.blocks
+    .map((b, i) => ({ b, i }))
+    .filter(({ i }) => i >= view.index - 2 && i <= view.index + 16);
+
+  return (
+    <div className="kl-game">
+      <header className="kl-hud">
+        <div className="kl-hud-progress" aria-label={t("progress")}>
+          <div style={{ width: `${Math.round(view.segmentProgress * 100)}%` }} />
+        </div>
+        <span className="kl-hud-acc">
+          {t("accuracy")} {formatPercent(view.accuracy, s.uiLanguage)}
+        </span>
+        <div className="kl-hud-buttons">
+          <button className="kl-icon-btn" onClick={() => toggle("sound")} aria-pressed={s.sound} aria-label={s.sound ? t("soundOn") : t("soundOff")} title={s.sound ? t("soundOn") : t("soundOff")}>
+            {s.sound ? "🔊" : "🔈"}
+          </button>
+          <button className="kl-icon-btn" onClick={() => toggle("showKeyboard")} aria-pressed={s.showKeyboard} aria-label={s.showKeyboard ? t("keyboardHide") : t("keyboardShow")} title={s.showKeyboard ? t("keyboardHide") : t("keyboardShow")}>
+            ⌨
+          </button>
+          <button className="kl-icon-btn" onClick={() => controller.pause("user")} aria-label={t("pause")} title={`${t("pause")} (Esc)`}>
+            ❚❚
+          </button>
+        </div>
+      </header>
+
+      <div
+        ref={areaRef}
+        className="kl-play"
+        tabIndex={0}
+        data-testid="play-area"
+        aria-label={current ? t("pressKey", { key: keyLabel(current.char, t) }) : t("segmentDone")}
+        onKeyDown={(e) => {
+          if (controller.keydown(e.nativeEvent) === "handled") e.preventDefault();
+        }}
+        onKeyUp={(e) => controller.keyup(e.nativeEvent)}
+        onPaste={(e) => e.preventDefault()}
+        onBlur={(e) => {
+          // Clicking a HUD button is fine; leaving the game area pauses.
+          if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) controller.pause("blur");
+        }}
+        onCompositionEnd={(e) => controller.composition(e.data)}
+      >
+        <div className="kl-scene" ref={sceneRef}>
+          <Backdrop />
+          <div className="kl-ground" />
+          <div className="kl-world" ref={worldRef}>
+            {visible.map(({ b, i }) => (
+              <div
+                key={`${view.segmentNo}-${i}`}
+                className={[
+                  "kl-block",
+                  b.char === " " ? "is-space" : "",
+                  i < view.index ? "is-gone" : "",
+                  i === view.index ? "is-current" : "",
+                  i === view.index && recentFeedback?.kind === "wrong" ? "is-wrong" : "",
+                  i > view.index + 5 ? "is-far" : "",
+                ].join(" ")}
+                style={{ left: xs[i] }}
+                aria-hidden="true"
+              >
+                <span>{b.char === " " ? "␣" : b.char}</span>
+              </div>
+            ))}
+          </div>
+          <div className="kl-actor kl-actor-monster" ref={monsterRef}>
+            <Monster mood={monsterMood} variant="lilac" />
+          </div>
+          <div className="kl-actor kl-actor-player" ref={playerRef}>
+            <PlayerCharacter avatar={profile.avatar} mood={playerMood} key={view.index % 2} />
+          </div>
+
+          {view.newKeys.length > 0 && view.index < 6 && (
+            <div className="kl-toast">{t("newKeyHint", { key: view.newKeys.map((c) => keyLabel(c, t)).join(" ") })}</div>
+          )}
+          {view.focus && view.newKeys.length === 0 && view.index < 4 && view.segmentNo > 1 && (
+            <div className="kl-toast">{t("focusHint", { key: keyLabel(view.focus, t) })}</div>
+          )}
+          {view.caughtAt && performance.now() - view.caughtAt < 1800 && <div className="kl-toast kl-toast-soft">{t("caught")}</div>}
+        </div>
+
+        <div className={`kl-hint ${helpLevel ? `help-${helpLevel}` : ""}`} aria-live="off">
+          {current && (
+            <>
+              <span className="kl-hint-key">{keyLabel(current.char, t)}</span>
+              <span className="kl-hint-finger">
+                {fingerText}
+                {shiftNeeded && ` ${t("withShift", { side: shiftNeeded === "ShiftLeft" ? t("shiftLeft") : t("shiftRight") })}`}
+                {view.target?.modifiers.includes("AltRight") && ` ${t("withAltGr")}`}
+              </span>
+              {recentFeedback?.kind === "wrong" && recentFeedback.capsLock && <span className="kl-hint-warn">{t("capsLock")}</span>}
+            </>
+          )}
+        </div>
+
+        {(showKeyboard || showHands) && (
+          <div className="kl-guide">
+            {showKeyboard && (
+              <VirtualKeyboard
+                layout={controller.layout}
+                targetCode={view.target?.code ?? null}
+                modifierCodes={view.target?.modifiers ?? []}
+                wrongCode={recentFeedback?.kind === "wrong" ? recentFeedback.wrongCode : null}
+                emphasize={helpLevel > 0}
+                unlocked={view.unlockedSet}
+              />
+            )}
+            {showHands && <Hands fingers={view.target?.fingers ?? []} />}
+          </div>
+        )}
+      </div>
+
+      {view.mismatch && (
+        <div className="kl-banner" role="status">
+          <span>{t("layoutMismatch", { layout: controller.layout.name })}</span>
+          <button className="kl-btn kl-btn-small" onClick={() => { controller.dismissMismatch(); areaRef.current?.focus(); }}>
+            {t("dismiss")}
+          </button>
+        </div>
+      )}
+
+      {view.phase === "paused" && (
+        <div className="kl-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <div className="kl-card">
+            <h2 id="pause-title">{t("paused")}</h2>
+            <p>{view.pauseReason === "blur" ? t("clickToFocus") : t("pausedText")}</p>
+            <div className="kl-card-actions">
+              <button className="kl-btn kl-btn-primary" autoFocus onClick={() => controller.resume()}>
+                {t("resume")}
+              </button>
+              <button className="kl-btn" onClick={() => controller.endSession()}>
+                {t("endSession")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {view.phase === "interlude" && view.segment && (
+        <div className="kl-overlay kl-overlay-light" role="dialog" aria-modal="true" aria-labelledby="seg-title">
+          <div className="kl-card">
+            <h2 id="seg-title">{t("segmentOf", { n: view.segment.number })}</h2>
+            <div className="kl-stats-row">
+              <div>
+                <strong>{formatPercent(view.segment.accuracy, s.uiLanguage)}</strong>
+                <span>{t("accuracy")}</span>
+              </div>
+              <div>
+                <strong>{view.segment.cpm === null ? "–" : Math.round(view.segment.cpm)}</strong>
+                <span>{t("cpmUnit")}</span>
+              </div>
+            </div>
+            {view.segment.unlockedNow.length > 0 ? (
+              <p className="kl-unlock">{t("unlocked", { keys: view.segment.unlockedNow.map((c) => keyLabel(c, t)).join(" ") })}</p>
+            ) : view.segment.blockingKey ? (
+              <p>{t("keepPracticing", { key: keyLabel(view.segment.blockingKey, t) })}</p>
+            ) : null}
+            <div className="kl-card-actions">
+              <button className="kl-btn kl-btn-primary" autoFocus onClick={() => controller.next()}>
+                {t("continue")}
+              </button>
+              <button className="kl-btn" onClick={() => controller.endSession()}>
+                {t("endSession")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <p className="kl-touch-note">{t("noKeyboard")}</p>
+      <button className="kl-visually-hidden" onClick={() => onExit(false)}>
+        {t("backHome")}
+      </button>
+    </div>
+  );
+}
