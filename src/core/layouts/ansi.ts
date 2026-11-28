@@ -150,6 +150,8 @@ export const QWERTY_LETTER_ORDER: string[][] = [
   ["m", "c"],
   ["w", "y"],
   ["b", "p"],
+  // Capital letters (Shift with the other hand's little finger), see SHIFT_TOKEN.
+  ["⇧"],
   [",", "."],
   ["x", "q"],
   ["z", "/"],

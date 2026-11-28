@@ -8,6 +8,8 @@ import { checkCompatibility } from "../../core/languages/compat";
 import { getLayout } from "../../core/layouts/layouts";
 import { getLanguage } from "../../core/languages/languages";
 
+export const MODE_LABEL = { learning: "modeLearning", calm: "modeCalm", challenge: "modeChallenge" } as const;
+
 export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: () => void }) {
   const [settings, setSettings] = useState<Settings>(profile.settings);
   const [message, setMessage] = useState<string | null>(null);
@@ -63,12 +65,12 @@ export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: 
         <fieldset className="kl-field">
           <legend>{t("mode")}</legend>
           <div className="kl-options">
-            {(["learning", "calm"] as const).map((m) => (
+            {(["learning", "calm", "challenge"] as const).map((m) => (
               <label key={m} className="kl-option">
                 <input type="radio" name="mode" checked={settings.mode === m} onChange={() => apply({ ...settings, mode: m })} />
                 <span>
-                  <strong>{t(m === "learning" ? "modeLearning" : "modeCalm")}</strong>
-                  <small>{t(m === "learning" ? "modeLearningHint" : "modeCalmHint")}</small>
+                  <strong>{t(MODE_LABEL[m])}</strong>
+                  <small>{t(`${MODE_LABEL[m]}Hint` as never)}</small>
                 </span>
               </label>
             ))}

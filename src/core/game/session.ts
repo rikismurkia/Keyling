@@ -1,4 +1,4 @@
-import { generateBlocks, type Block } from "../exercise/generator";
+import { generateBlocks, statKey, type Block } from "../exercise/generator";
 import { createRng } from "../exercise/rng";
 import { computeWeights } from "../exercise/weights";
 import { findStroke } from "../layouts/layouts";
@@ -52,8 +52,10 @@ export function planSegment(
 export function applyRun(p: LayoutProgress, run: TypingRun, now: number): LayoutProgress {
   const keys: Record<string, KeyStat> = { ...p.keys };
   for (const r of run.resolutions) {
-    const stat = keys[r.char] ?? emptyKeyStat(p.segmentCount);
-    keys[r.char] = recordResolution(stat, { ...r, now });
+    // Capitals train Shift; their letters' own stats stay about the bare key.
+    const k = statKey(r.char);
+    const stat = keys[k] ?? emptyKeyStat(p.segmentCount);
+    keys[k] = recordResolution(stat, { ...r, now });
   }
   return { ...p, keys };
 }
@@ -74,7 +76,7 @@ export function completeSegment(
   now: number,
 ): SegmentResult {
   const withRun = applyRun(p, run, now);
-  const practiced = new Set(run.resolutions.map((r) => r.char));
+  const practiced = new Set(run.resolutions.map((r) => statKey(r.char)));
   // Only count a segment towards stability when enough was typed.
   const counts = run.resolutions.length >= 10;
   const out = counts

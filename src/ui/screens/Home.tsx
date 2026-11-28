@@ -3,7 +3,8 @@ import { activeKeys, nextGroup } from "../../core/learning/progress";
 import type { Profile } from "../../core/storage/model";
 import { PlayerCharacter, Monster } from "../../scene/Characters";
 import { formatPercent, keyLabel, type Translator } from "../../i18n/strings";
-import { orderFor, progressFor, selectProfile, useSave } from "../store";
+import { orderFor, progressFor, selectProfile, updateProfile, useSave } from "../store";
+import { MODE_LABEL } from "./SettingsScreen";
 import { targetMsPerChar } from "../../core/learning/config";
 import { unlockProgress } from "../../core/learning/unlockProgress";
 import { unlockLine } from "../unlockText";
@@ -72,7 +73,7 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile }: {
           <div className="kl-keys-strip" aria-label={t("keysLearned", { n: active.length, total })}>
             {order.flat().map((c) => (
               <span key={c} className={active.includes(c) ? "is-on" : next?.includes(c) ? "is-next" : ""}>
-                {c === " " ? "␣" : keyLabel(c, t)}
+                {c === " " ? "␣" : c === "⇧" ? <abbr title={t("capitals")}>Aa</abbr> : keyLabel(c, t)}
               </span>
             ))}
           </div>
@@ -83,6 +84,19 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile }: {
               ))}
             </ul>
           )}
+          <div className="kl-segmented kl-mode-pick" role="group" aria-label={t("mode")}>
+            {(["learning", "calm", "challenge"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={profile.settings.mode === m}
+                title={t(`${MODE_LABEL[m]}Hint` as never)}
+                onClick={() => updateProfile(profile.id, (p) => ({ ...p, settings: { ...p.settings, mode: m } }))}
+              >
+                {t(MODE_LABEL[m])}
+              </button>
+            ))}
+          </div>
           <button className="kl-btn kl-btn-primary kl-btn-big" onClick={onPlay} autoFocus data-testid="continue">
             {t("continueLearning")}
           </button>
