@@ -6,6 +6,7 @@ import type { GameController } from "./game/controller";
 import { Home } from "./screens/Home";
 import { Intro } from "./screens/Intro";
 import { Onboarding } from "./screens/Onboarding";
+import { Placement } from "./screens/Placement";
 import { Results } from "./screens/Results";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { activeProfile, updateProfile, useSave } from "./store";
@@ -58,11 +59,17 @@ export function App() {
         t={t}
         onStart={() => {
           updateProfile(profile.id, (p) => ({ ...p, introDone: true }));
-          setGameKey((k) => k + 1);
-          setScreen("game");
+          if (!profile.placementPending) {
+            setGameKey((k) => k + 1);
+            setScreen("game");
+          }
         }}
       />
     );
+  }
+
+  if (profile.placementPending) {
+    return <Placement key={profile.id} profile={profile} t={t} onDone={() => { setGameKey((k) => k + 1); setScreen("game"); }} />;
   }
 
   switch (screen) {

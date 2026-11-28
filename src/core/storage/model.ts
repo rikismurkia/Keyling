@@ -29,6 +29,8 @@ export interface Profile {
   createdAt: number;
   /** Finished the finger introduction. */
   introDone: boolean;
+  /** Chose the skill check at onboarding and has not taken it yet. */
+  placementPending: boolean;
   settings: Settings;
   /** Learning progress per keyboard layout. Never shared between layouts. */
   progress: Record<string, LayoutProgress>;

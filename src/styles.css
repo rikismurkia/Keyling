@@ -329,3 +329,32 @@ button, input, select { font: inherit; color: inherit; }
 }
 :root[data-motion="reduced"] .kl-block.is-gone { opacity: 0; }
 :root[data-motion="reduced"] .kl-blink { transform: scaleY(0); }
+
+/* ---------- stage 2: unlock progress, new key, placement ---------- */
+.kl-unlock-list { text-align: left; background: var(--paper); border-radius: 12px; padding: 10px 14px; margin-top: 8px; }
+.kl-unlock-list p { margin: 0 0 4px; font-size: 0.9rem; }
+.kl-unlock-list ul { margin: 0; padding-left: 1.1em; display: grid; gap: 2px; font-weight: 700; }
+.kl-newkey { width: min(560px, 100%) !important; }
+.kl-newkey p { margin: 6px 0; }
+.kl-newkey-chars { display: flex; gap: 10px; justify-content: center; margin: 6px 0 10px; }
+.kl-newkey-chars span {
+  width: 64px; height: 70px; display: grid; place-items: center; font-size: 2.2rem; background: #fff;
+  border: 2px solid var(--accent); border-radius: 12px; box-shadow: 0 4px 0 var(--accent-ink);
+}
+.kl-newkey .kl-keyboard { margin: 12px auto 0; }
+.kl-home-unlock { margin: -4px 0 8px; padding: 0; list-style: none; display: grid; gap: 2px; color: var(--ink-soft); font-size: 0.92rem; }
+.kl-home-unlock li::before { content: "• "; color: var(--accent); }
+
+.kl-placement { text-align: center; }
+.kl-placement-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 18px 0; min-height: 70px; outline: none; }
+.kl-placement-row:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px; border-radius: 12px; }
+.kl-placement-row span {
+  width: 52px; height: 60px; display: grid; place-items: center; font-size: 1.8rem; font-weight: 800; background: #fff;
+  border: 2px solid #e1d3bd; border-radius: 10px; box-shadow: 0 3px 0 #d8c7ab; transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.kl-placement-row span.is-gap { margin-left: 18px; }
+.kl-placement-row span.is-done { opacity: 0.25; transform: scale(0.9); }
+.kl-placement-row span.is-current { border-color: var(--accent); box-shadow: 0 4px 0 var(--accent-ink); transform: translateY(-6px); }
+.kl-placement-row span.is-wrong { background: var(--accent-soft); }
+.kl-meter { height: 8px; border-radius: 99px; background: var(--paper-2); overflow: hidden; margin: 8px 0 4px; }
+.kl-meter > div { height: 100%; background: var(--lilac); transition: width 0.2s ease; }

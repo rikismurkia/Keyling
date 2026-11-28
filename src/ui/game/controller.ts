@@ -4,6 +4,8 @@ import { getLanguage } from "../../core/languages/languages";
 import { findStroke, getLayout, modifierCodes } from "../../core/layouts/layouts";
 import type { Finger, Layout } from "../../core/layouts/types";
 import { targetMsPerChar } from "../../core/learning/config";
+import { assistFor, type Assist } from "../../core/learning/assist";
+import { unlockProgress, type KeyUnlockStatus } from "../../core/learning/unlockProgress";
 import { activeKeys, typicalCpm, type LayoutProgress } from "../../core/learning/progress";
 import { ActiveClock } from "../../core/game/clock";
 import { baseRateFor, MonsterPacer } from "../../core/game/monster";
@@ -24,7 +26,7 @@ import type { Profile } from "../../core/storage/model";
 import { activeProfile, orderFor, progressFor, updateProfile } from "../store";
 import { sounds } from "../sound";
 
-export type Phase = "playing" | "paused" | "interlude" | "done";
+export type Phase = "intro" | "playing" | "paused" | "interlude" | "done";
 
 export interface Feedback {
   kind: "correct" | "wrong";
@@ -40,6 +42,9 @@ export interface SegmentInfo {
   cpm: number | null;
   unlockedNow: string[];
   blockingKey: string | null;
+  /** Keys still holding back the next unlock (most urgent first). */
+  blocking: KeyUnlockStatus[];
+  next: string[] | null;
 }
 
 export interface GameView {
@@ -60,6 +65,9 @@ export interface GameView {
   report: SessionReport | null;
   unlockedSet: Set<string>;
   target: { code: string | null; modifiers: string[]; fingers: Finger[] } | null;
+  assist: Assist;
+  /** performance.now() when the current block became current (or the last mistake). */
+  blockSince: number;
 }
 
 export class GameController {
@@ -100,6 +108,7 @@ export class GameController {
       phase: "playing", pauseReason: null, blocks: [], index: 0, feedback: null, wrongStreak: 0, accuracy: null,
       segmentNo: 0, segmentProgress: 0, focus: null, newKeys: [], caughtAt: null, mismatch: false, segment: null,
       report: null, unlockedSet: new Set(), target: null,
+      assist: assistFor(undefined, this.targetMs, 0), blockSince: 0,
     };
   }
 
@@ -128,15 +137,21 @@ export class GameController {
     return { code: stroke.key.code, modifiers: mods, fingers };
   }
 
+  private assistNow(wrongStreak: number): Assist {
+    const c = this.run.current?.char;
+    return assistFor(c ? this.progress.keys[c] : undefined, this.targetMs, wrongStreak);
+  }
+
   private startSegment(newKeys: string[]) {
     this.plan = planSegment(this.progress, this.order, this.layout, this.words, this.targetMs, randomSeed(), newKeys);
     this.run = new TypingRun(this.plan.blocks, this.clock.now());
     const mode = this.profile.settings.mode;
     this.monster = new MonsterPacer({ mode, baseRate: baseRateFor(mode, typicalCpm(this.progress)), newKeys: newKeys.length > 0 });
-    this.clock.start();
+    const intro = newKeys.length > 0;
+    if (!intro) this.clock.start();
     this.lastTick = null;
     this.emit({
-      phase: "playing",
+      phase: intro ? "intro" : "playing",
       pauseReason: null,
       blocks: this.plan.blocks,
       index: 0,
@@ -149,7 +164,18 @@ export class GameController {
       segment: null,
       unlockedSet: new Set(activeKeys(this.progress, this.order)),
       target: this.targetInfo(),
+      assist: this.assistNow(0),
+      blockSince: performance.now(),
     });
+  }
+
+  /** Start typing after the new-key introduction. */
+  begin() {
+    if (this.view.phase !== "intro") return;
+    this.clock.start();
+    this.run.markBreak(this.clock.now());
+    this.lastTick = null;
+    this.emit({ phase: "playing", blockSince: performance.now() });
   }
 
   private soundOn(): boolean {
@@ -210,6 +236,8 @@ export class GameController {
         accuracy: this.run.accuracy(),
         segmentProgress: this.run.index / this.plan.blocks.length,
         target: this.targetInfo(),
+        assist: this.assistNow(0),
+        blockSince: now,
       });
     } else if (res.kind === "wrong") {
       this.sessionWrong++;
@@ -219,6 +247,8 @@ export class GameController {
         feedback: { kind: "wrong", at: now, expected: res.expected, wrongCode: code, capsLock: res.capsLockHint },
         wrongStreak: res.streak,
         accuracy: this.run.accuracy(),
+        assist: this.assistNow(res.streak),
+        blockSince: now,
       });
     }
   }
@@ -250,7 +280,7 @@ export class GameController {
     this.clock.start();
     this.run.markBreak(this.clock.now());
     this.lastTick = null;
-    this.emit({ phase: "playing", pauseReason: null });
+    this.emit({ phase: "playing", pauseReason: null, blockSince: performance.now() });
   }
 
   dismissMismatch() {
@@ -278,6 +308,10 @@ export class GameController {
         cpm: out.cpm,
         unlockedNow: out.unlockedNow,
         blockingKey: out.blockingKey,
+        ...(() => {
+          const u = unlockProgress(this.progress, this.order, this.targetMs);
+          return { blocking: u.blocking.slice(0, 2), next: u.next };
+        })(),
       },
     });
   }
