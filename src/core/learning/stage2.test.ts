@@ -97,10 +97,10 @@ describe("placement check", () => {
     const steps = buildPlacementSteps(order, createRng(3));
     const res = [...play(steps[0]!.blocks, 300), ...play(steps[1]!.blocks, 300), ...play(steps[2]!.blocks, 300)];
     const p = applyPlacement(newLayoutProgress("us-qwerty", order), order, 3, res, 1);
-    expect(p.unlocked).toEqual(["f", "j", "d", "k", "s", "l"]);
+    expect(p.unlocked).toEqual(["f", "j", " ", "d", "k", "s", "l"]);
     expect(p.keys.d!.attempts).toBeGreaterThan(0);
     expect(Object.values(p.keys).every((k) => k.stableSegments === 0)).toBe(true);
     // Zero passed still leaves the first group.
-    expect(applyPlacement(newLayoutProgress("us-qwerty", order), order, 0, [], 1).unlocked).toEqual(["f", "j"]);
+    expect(applyPlacement(newLayoutProgress("us-qwerty", order), order, 0, [], 1).unlocked).toEqual(["f", "j", " "]);
   });
 });

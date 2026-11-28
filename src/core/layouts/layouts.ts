@@ -44,13 +44,13 @@ export const ltNumeric: Layout = {
     KeyE: { base: "e", shift: "E", altgr: "€" },
   }),
   learningOrder: [
-    ...QWERTY_LETTER_ORDER.slice(0, 13),
+    ...QWERTY_LETTER_ORDER.slice(0, 12),
     ["ė", "š"],
     ["ų", "ū"],
     ["į", "ą"],
     ["ž", "č"],
     ["ę"],
-    ...QWERTY_LETTER_ORDER.slice(13),
+    ...QWERTY_LETTER_ORDER.slice(12),
   ],
 };
 

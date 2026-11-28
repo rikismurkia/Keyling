@@ -3,9 +3,9 @@ import { currentChar, onboard, typeCorrect } from "./helpers";
 
 test("first open → onboarding → F/J lesson → segment → results → saved progress", async ({ page }) => {
   await onboard(page);
-  // A new player starts with F and J only.
+  // A new player starts with F, J and the space bar.
   const blocks = await page.locator(".kl-block span").allTextContents();
-  expect(new Set(blocks.filter((b) => b.trim()))).toEqual(new Set(["f", "j"]));
+  expect(new Set(blocks.filter((b) => b.trim()))).toEqual(new Set(["f", "j", "␣"]));
 
   await typeCorrect(page, 200, 20);
   await expect(page.getByRole("dialog")).toContainText("Atkarpa 1");
@@ -22,14 +22,14 @@ test("first open → onboarding → F/J lesson → segment → results → saved
   await expect(page.getByTestId("continue")).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("keyling:save")!));
   const progress = saved.profiles[0].progress["lt-numeric"];
-  expect(progress.keys.f.attempts + progress.keys.j.attempts).toBeGreaterThanOrEqual(20);
+  expect(progress.keys.f.attempts + progress.keys.j.attempts + progress.keys[" "].attempts).toBeGreaterThanOrEqual(20);
   expect(saved.profiles[0].sessions).toHaveLength(1);
 });
 
 test("fast typing loses no input and wrong keys keep the block", async ({ page }) => {
   await onboard(page);
   const first = await currentChar(page);
-  const wrong = first === "f" ? "KeyJ" : "KeyF";
+  const wrong = first === "f" ? "KeyJ" : "KeyF"; // never the space bar: it is a real key now
   await page.keyboard.press(wrong);
   expect(await page.locator(".kl-block.is-current").count()).toBe(1);
   expect(await currentChar(page)).toBe(first);
@@ -85,7 +85,7 @@ test("changing the interface language keeps progress", async ({ page }) => {
   await expect(page.getByTestId("continue")).toHaveText("Continue learning");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("keyling:save")!));
   const k = saved.profiles[0].progress["lt-numeric"].keys;
-  expect(k.f.attempts + k.j.attempts).toBe(12);
+  expect(k.f.attempts + k.j.attempts + (k[" "]?.attempts ?? 0)).toBe(12);
 });
 
 test("Lithuanian exercises on US QWERTY explain the mismatch", async ({ page }) => {
@@ -97,4 +97,19 @@ test("Lithuanian exercises on US QWERTY explain the mismatch", async ({ page }) 
   await expect(page.locator("form button[type=submit]")).toBeDisabled();
   await page.getByRole("button", { name: /Naudoti/ }).click();
   await expect(page.locator("form button[type=submit]")).toBeEnabled();
+});
+
+test("the mistake bar fills with wrong keys, then the monster catches up", async ({ page }) => {
+  await onboard(page);
+  const bar = page.getByTestId("mistake-bar");
+  await expect(bar).toHaveAttribute("aria-valuenow", "0");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("KeyQ");
+  await expect(bar).toHaveAttribute("aria-valuenow", "3");
+  // Correct keys drain it a little.
+  await typeCorrect(page, 6, 20);
+  await expect(bar).toHaveAttribute("aria-valuenow", "2");
+  for (let i = 0; i < 8; i++) await page.keyboard.press("KeyQ");
+  await expect(page.locator(".kl-toast-soft")).toContainText("Klaidų juosta pilna");
+  await typeCorrect(page, 1);
+  await expect(bar).toHaveAttribute("aria-valuenow", "0");
 });

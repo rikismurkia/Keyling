@@ -17,7 +17,7 @@ test("a new key is introduced with its finger after stable practice", async ({ p
   await expect(page.getByRole("dialog")).toContainText("kairės didysis");
   await page.getByRole("button", { name: "Pradėti" }).click();
   const chars = new Set((await page.locator(".kl-block span").allTextContents()).map((s) => s.trim()));
-  expect([...chars].every((c) => ["f", "j", "d", "k"].includes(c))).toBe(true);
+  expect([...chars].every((c) => ["f", "j", "␣", "d", "k"].includes(c))).toBe(true);
   expect(chars.has("d") || chars.has("k")).toBe(true);
 });
 
@@ -40,10 +40,10 @@ test("skill check unlocks what the player already knows", async ({ page }) => {
     await page.keyboard.press(codeFor(c === "␣" ? " " : c));
     await page.waitForTimeout(slow ? 1500 : 60);
   }
-  await expect(page.getByTestId("placement-result")).toContainText("Atrakinta klavišų: 8");
+  await expect(page.getByTestId("placement-result")).toContainText("Atrakinta klavišų: 9");
   await page.getByRole("button", { name: "Tęsti mokymąsi" }).click();
   await page.getByTestId("play-area").waitFor();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("keyling:save")!));
   expect(saved.profiles[0].placementPending).toBe(false);
-  expect(saved.profiles[0].progress["lt-numeric"].unlocked).toEqual(["f", "j", "d", "k", "s", "l", "a", ";"]);
+  expect(saved.profiles[0].progress["lt-numeric"].unlocked).toEqual(["f", "j", " ", "d", "k", "s", "l", "a", ";"]);
 });

@@ -26,6 +26,8 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 - Adaptyvus branduolys: klavišų statistika, silpnų klavišų svoriai, atrakinimas tik su pakankamais duomenimis ir stabiliu rezultatu.
 - Atkarpos ir sesijos rezultatai, progresas localStorage, keli profiliai, JSON eksportas ir importas.
 - Pagalbos mažinimas, naujo klavišo pristatymas, atrakinimo eigos paaiškinimas, gebėjimų patikrinimas patyrusiems (2 etapas).
+- Tarpo klavišas nuo pirmos pamokos (F, J ir tarpas), klaidų juosta: pilna juosta reiškia, kad monstras pasiveja.
+- Origami personažai su animacija (ėjimas, kvėpavimas, mirksėjimas, uodega), realistiška rankų schema po klaviatūra, kiekviena atkarpa nauja vietovė: pieva, ruduo, kopos, sniegas, pajūris, prieblanda.
 - Išdėstymai: US QWERTY ir lietuvių numerinis (Windows „Lithuanian“, Linux xkb `lt`).
 
 ## Kur kas konfigūruojama
@@ -37,6 +39,8 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 | Monstro tempas | `src/core/game/monster.ts` |
 | Pagalbos mažinimo uždelsimai | `src/core/learning/assist.ts` |
 | Gebėjimų patikrinimo slenksčiai | `src/core/learning/placement.ts` (`PLACEMENT`) |
+| Klaidų juostos talpa ir „atidirbimas“ | `src/core/game/mistakeMeter.ts` (`MISTAKE_METER`) |
+| Vietovės ir jų spalvos | `src/scene/Backdrop.tsx` (`BIOMES`, `STYLES`) |
 
 ## Kaip pridėti
 

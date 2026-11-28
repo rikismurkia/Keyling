@@ -146,21 +146,42 @@ button, input, select { font: inherit; color: inherit; }
 .kl-steps { padding-left: 1.2em; display: grid; gap: 6px; line-height: 1.5; }
 
 /* ---------- game ---------- */
-.kl-game { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 10px 16px 20px; gap: 8px; }
+.kl-game { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 16px 16px; gap: 8px; }
 .kl-hud { width: min(1100px, 100%); display: flex; align-items: center; gap: 14px; }
 .kl-hud-progress { flex: 1; height: 8px; border-radius: 99px; background: var(--paper-2); overflow: hidden; }
 .kl-hud-progress > div { height: 100%; background: var(--mint); border-radius: 99px; transition: width 0.2s ease; }
+.kl-hud-mistakes { display: flex; align-items: center; gap: 6px; width: clamp(110px, 18vw, 200px); }
+.kl-hud-mistakes-icon { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; background: var(--accent-soft); color: var(--accent-ink); font-size: 0.75rem; font-weight: 900; }
+.kl-hud-mistakes-track { flex: 1; height: 10px; border-radius: 99px; background: var(--paper-2); overflow: hidden; box-shadow: inset 0 1px 0 rgba(120, 95, 60, 0.15);
+  background-image: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(255, 255, 255, 0.9) calc(10% - 1px) 10%); }
+.kl-hud-mistakes-track > div { height: 100%; background: #f0b49b; border-radius: 99px; transition: width 0.25s ease, background 0.25s ease; }
+.kl-hud-mistakes.is-high .kl-hud-mistakes-track > div { background: var(--accent); }
+.kl-hud-mistakes.is-full { animation: kl-oops 0.4s ease 2; }
 .kl-hud-acc { font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; min-width: 9ch; text-align: right; }
 .kl-hud-buttons { display: flex; gap: 6px; }
 
 .kl-play { width: min(1100px, 100%); display: grid; gap: 10px; border-radius: 26px; outline: none; }
 .kl-play:focus-visible .kl-scene { outline: 3px solid var(--focus); outline-offset: 3px; }
 .kl-scene {
-  position: relative; height: clamp(250px, 42vh, 360px); border-radius: 26px; overflow: hidden;
-  background: linear-gradient(180deg, #e6f0f1 0%, #f4eee3 70%);
+  position: relative; height: clamp(220px, 38vh, 340px); border-radius: 26px; overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-1, #e6f0f1) 0%, var(--sky-2, #f4eee3) 70%);
   box-shadow: var(--shadow);
 }
-.kl-backdrop { position: absolute; inset: 0; }
+.kl-backdrop { position: absolute; inset: 0; animation: kl-fade 1.2s ease; }
+.kl-backdrop.is-leaving { animation: kl-fade-out 1.4s ease forwards; z-index: 1; }
+@keyframes kl-fade-out { to { opacity: 0; } }
+.kl-sky { position: absolute; inset: 0; }
+.kl-sun.is-moon { width: 52px; height: 52px; }
+.kl-sun.is-moon::after { content: ""; position: absolute; width: 40px; height: 40px; border-radius: 50%; top: -6px; left: 18px; background: var(--sky-1); opacity: 0.95; }
+.kl-stars span { position: absolute; width: 6px; height: 6px; background: #fffaf0; transform: rotate(45deg); animation: kl-twinkle 2.6s ease-in-out infinite; }
+.kl-stars span:nth-child(2n) { animation-delay: -1.3s; width: 4px; height: 4px; }
+@keyframes kl-twinkle { 50% { opacity: 0.35; } }
+.kl-snowfall { position: absolute; inset: 0; background-image: radial-gradient(circle, #fff 1.6px, transparent 2px), radial-gradient(circle, #fff 1.2px, transparent 1.6px); background-size: 90px 90px, 60px 60px; background-position: 0 0, 30px 20px; animation: kl-snow 9s linear infinite; opacity: 0.85; }
+@keyframes kl-snow { to { background-position: -40px 270px, -10px 180px; } }
+.kl-waves { position: absolute; left: 0; right: 0; bottom: calc(30% + 30px); height: 10px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.7) 0 26px, transparent 26px 60px); opacity: 0.6; animation: kl-waves 6s linear infinite; }
+@keyframes kl-waves { to { background-position: 120px 0; } }
+.kl-boat { animation: kl-bob 3s ease-in-out infinite; transform-box: fill-box; }
+@keyframes kl-bob { 50% { transform: translateY(-3px) rotate(2deg); } }
 .kl-layer { position: absolute; inset: 0; will-change: transform; }
 .kl-layer svg { position: absolute; top: 0; width: 100%; height: 100%; }
 .kl-sun { position: absolute; top: 26px; right: 12%; width: 64px; height: 64px; border-radius: 50%; background: #fbe3b0; box-shadow: 0 3px 0 #efcd8a; }
@@ -175,10 +196,11 @@ button, input, select { font: inherit; color: inherit; }
 
 .kl-ground {
   position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
-  background: var(--kraft); border-top: 4px solid var(--kraft-edge);
+  background: var(--ground, var(--kraft)); border-top: 4px solid var(--ground-edge, var(--kraft-edge));
+  transition: background-color 1.2s ease, border-color 1.2s ease; z-index: 1;
   background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 40px);
 }
-.kl-world { position: absolute; left: 0; bottom: 30%; height: 0; will-change: transform; }
+.kl-world { position: absolute; left: 0; bottom: 30%; height: 0; will-change: transform; z-index: 2; }
 .kl-block {
   position: absolute; bottom: 0; width: 66px; height: 74px; margin-left: -33px;
   display: grid; place-items: center; background: var(--card); border-radius: 12px;
@@ -214,28 +236,68 @@ button, input, select { font: inherit; color: inherit; }
 .kl-actor { position: absolute; left: 0; bottom: 30%; will-change: transform; z-index: 3; }
 .kl-actor-player { margin-bottom: -6px; }
 .kl-actor-monster { margin-bottom: -6px; z-index: 2; }
-.kl-player .kl-player-body { transform-origin: 50% 90%; }
-.kl-player.mood-idle .kl-player-body { animation: kl-breathe 2.4s ease-in-out infinite; }
-.kl-player.mood-hop .kl-player-body { animation: kl-hop 0.22s ease-out; }
-.kl-player.mood-hop .kl-foot-l { animation: kl-step 0.22s ease-out; }
-.kl-player.mood-oops .kl-player-body { animation: kl-oops 0.3s ease; }
-.kl-player.mood-bumped .kl-player-body { animation: kl-bumped 0.6s ease; }
-@keyframes kl-breathe { 50% { transform: scale(1.02, 0.98); } }
-@keyframes kl-hop { 40% { transform: translateY(-8px) scale(0.97, 1.04); } }
-@keyframes kl-step { 50% { transform: translateX(4px); } }
-@keyframes kl-oops { 50% { transform: rotate(-5deg); } }
+/* origami player rig: pivots are in viewBox units */
+.kl-player { overflow: visible; }
+.kl-player g { transform-box: view-box; }
+.kl-p-rig { transform-origin: 40px 88px; }
+.kl-p-head { transform-origin: 40px 46px; }
+.kl-p-ears { transform-origin: 40px 22px; animation: kl-ear 5.5s ease-in-out infinite; }
+.kl-p-tail { transform-origin: 26px 72px; animation: kl-wag 1.6s ease-in-out infinite; }
+.kl-p-arm-l { transform-origin: 29px 53px; }
+.kl-p-arm-r { transform-origin: 51px 53px; }
+.kl-p-leg-l { transform-origin: 33px 73px; }
+.kl-p-leg-r { transform-origin: 47px 73px; }
+.kl-p-eye { transform-box: fill-box; transform-origin: center; animation: kl-eye 4.2s infinite; }
+.kl-player.mood-idle .kl-p-rig { animation: kl-breathe 2.4s ease-in-out infinite; }
+.kl-player.mood-idle .kl-p-arm-l { animation: kl-arm-idle 2.4s ease-in-out infinite; }
+.kl-player.mood-hop .kl-p-rig { animation: kl-hop 0.26s ease-out; }
+.kl-player.mood-hop .kl-p-arm-l { animation: kl-arm-up 0.26s ease-out; }
+.kl-player.mood-hop .kl-p-arm-r { animation: kl-arm-up-r 0.26s ease-out; }
+.kl-player.mood-oops .kl-p-head { animation: kl-oops 0.34s ease; }
+.kl-player.mood-bumped .kl-p-rig { animation: kl-bumped 0.6s ease; }
+/* walking: set by the game loop while the actor is moving */
+.kl-actor[data-walking="1"] .kl-p-leg-l { animation: kl-leg 0.3s ease-in-out infinite alternate; }
+.kl-actor[data-walking="1"] .kl-p-leg-r { animation: kl-leg 0.3s ease-in-out infinite alternate-reverse; }
+.kl-actor[data-walking="1"] .kl-p-arm-l { animation: kl-leg 0.3s ease-in-out infinite alternate-reverse; }
+.kl-actor[data-walking="1"] .kl-p-arm-r { animation: kl-leg 0.3s ease-in-out infinite alternate; }
+.kl-actor[data-walking="1"] .kl-p-head { animation: kl-nod 0.3s ease-in-out infinite alternate; }
+@keyframes kl-breathe { 50% { transform: scale(1.025, 0.975); } }
+@keyframes kl-hop { 40% { transform: translateY(-9px) scale(0.96, 1.05); } 80% { transform: translateY(0) scale(1.04, 0.96); } }
+@keyframes kl-arm-idle { 50% { transform: rotate(6deg); } }
+@keyframes kl-arm-up { 40% { transform: rotate(60deg); } }
+@keyframes kl-arm-up-r { 40% { transform: rotate(-60deg); } }
+@keyframes kl-leg { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+@keyframes kl-nod { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-1.5px) rotate(2deg); } }
+@keyframes kl-wag { 50% { transform: rotate(10deg); } }
+@keyframes kl-ear { 0%, 88%, 100% { transform: rotate(0); } 92% { transform: rotate(-4deg); } 96% { transform: rotate(3deg); } }
+@keyframes kl-eye { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes kl-oops { 30% { transform: rotate(-9deg); } 70% { transform: rotate(5deg); } }
 @keyframes kl-bumped { 25% { transform: translateX(8px) rotate(6deg); } 60% { transform: translateX(-2px); } }
 
-.kl-monster .kl-monster-body { transform-origin: 50% 95%; animation: kl-walk 0.7s ease-in-out infinite; }
-.kl-monster.mood-close .kl-monster-body { animation-duration: 0.45s; }
-.kl-monster.mood-tired .kl-monster-body { animation-duration: 1.4s; }
-.kl-monster.mood-stroll .kl-monster-body { animation-duration: 1.2s; }
+/* origami monster */
+.kl-monster { overflow: visible; }
+.kl-monster g { transform-box: view-box; }
+.kl-monster .kl-monster-body { transform-origin: 65px 108px; animation: kl-walk 0.7s ease-in-out infinite; }
+.kl-m-arm-l { transform-origin: 27px 56px; animation: kl-marm 0.7s ease-in-out infinite alternate; }
+.kl-m-arm-r { transform-origin: 103px 56px; animation: kl-marm 0.7s ease-in-out infinite alternate-reverse; }
+.kl-m-horns { transform-origin: 65px 30px; animation: kl-horns 1.4s ease-in-out infinite; }
+.kl-m-pupils { animation: kl-look 3.6s ease-in-out infinite; }
+.kl-monster .kl-mfoot-l { transform-origin: 44px 100px; animation: kl-mstep 0.7s ease-in-out infinite; }
+.kl-monster .kl-mfoot-r { transform-origin: 86px 100px; animation: kl-mstep 0.7s ease-in-out infinite reverse; }
+.kl-monster.mood-close .kl-monster-body, .kl-monster.mood-close .kl-mfoot-l, .kl-monster.mood-close .kl-mfoot-r { animation-duration: 0.45s; }
+.kl-monster.mood-close .kl-m-arm-l, .kl-monster.mood-close .kl-m-arm-r { animation-duration: 0.22s; }
+.kl-monster.mood-close .kl-m-mouth { transform-origin: 66px 82px; animation: kl-chomp 0.3s ease-in-out infinite alternate; }
+.kl-monster.mood-tired .kl-monster-body, .kl-monster.mood-tired .kl-mfoot-l, .kl-monster.mood-tired .kl-mfoot-r { animation-duration: 1.4s; }
+.kl-monster.mood-tired .kl-m-arm-l, .kl-monster.mood-tired .kl-m-arm-r { animation-duration: 1.4s; }
+.kl-monster.mood-stroll .kl-monster-body, .kl-monster.mood-stroll .kl-mfoot-l, .kl-monster.mood-stroll .kl-mfoot-r { animation-duration: 1.2s; }
 .kl-monster.mood-bump .kl-monster-body { animation: kl-bumped 0.6s ease; }
-.kl-monster .kl-mfoot-l { animation: kl-mstep 0.7s ease-in-out infinite; }
-.kl-monster .kl-mfoot-r { animation: kl-mstep 0.7s ease-in-out infinite reverse; }
-.kl-blink { transform-origin: 50% 44px; transform: scaleY(0); animation: kl-blink 4.5s infinite; }
-@keyframes kl-walk { 50% { transform: translateY(-4px) rotate(1.5deg); } }
-@keyframes kl-mstep { 50% { transform: translateY(-3px); } }
+.kl-blink { transform-origin: 65px 44px; transform: scaleY(0); animation: kl-blink 4.5s infinite; }
+@keyframes kl-walk { 50% { transform: translateY(-4px) rotate(1.5deg) scale(1.02, 0.98); } }
+@keyframes kl-mstep { 50% { transform: translateY(-4px) rotate(-6deg); } }
+@keyframes kl-marm { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+@keyframes kl-horns { 50% { transform: rotate(-2deg) translateY(-1px); } }
+@keyframes kl-look { 0%, 40%, 100% { transform: translateX(0); } 50%, 80% { transform: translateX(-3px); } }
+@keyframes kl-chomp { to { transform: scaleY(0.6); } }
 @keyframes kl-blink { 0%, 94%, 100% { transform: scaleY(0); } 97% { transform: scaleY(1); } }
 
 .kl-toast {
@@ -253,8 +315,10 @@ button, input, select { font: inherit; color: inherit; }
 .kl-hint.help-2 .kl-hint-key { background: var(--accent-soft); }
 .kl-hint-warn { background: #fff4d9; padding: 4px 10px; border-radius: 8px; color: #8a6514; }
 
-.kl-guide { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.1fr); gap: 16px; align-items: center; }
-.kl-guide:has(> :only-child) { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.kl-guide { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+.kl-guide-slot { width: 100%; display: flex; justify-content: center; transition: opacity 0.25s ease; }
+.kl-guide-slot.is-hidden { opacity: 0; visibility: hidden; }
+.kl-guide-keys .kl-keyboard { max-width: min(700px, 82vh); }
 
 /* virtual keyboard */
 .kl-keyboard { position: relative; width: 100%; max-width: 760px; aspect-ratio: 15 / 5.1; }
@@ -280,16 +344,26 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes kl-pulse { 50% { transform: translateY(-5px) scale(1.06); } }
 
 /* hands */
-.kl-hands { width: 100%; max-width: 300px; }
-.kl-palm { fill: #f1e2cf; stroke: #dcc7ab; stroke-width: 2; }
-.kl-finger rect { fill: #f1e2cf; stroke: #dcc7ab; stroke-width: 2; transition: transform 0.15s ease; }
-.kl-finger.is-on rect { stroke: var(--ink); stroke-width: 3; }
-.kl-finger.is-on.f-L5 rect, .kl-finger.is-on.f-R5 rect { fill: var(--f5-on); }
-.kl-finger.is-on.f-L4 rect, .kl-finger.is-on.f-R4 rect { fill: var(--f4-on); }
-.kl-finger.is-on.f-L3 rect, .kl-finger.is-on.f-R3 rect { fill: var(--f3-on); }
-.kl-finger.is-on.f-L2 rect, .kl-finger.is-on.f-R2 rect { fill: var(--f2-on); }
-.kl-finger.is-on.f-LT rect, .kl-finger.is-on.f-RT rect { fill: var(--f1-on); }
-.kl-finger text { font-size: 12px; font-weight: 900; fill: var(--ink); }
+.kl-hands { display: block; width: auto; height: clamp(104px, 17vh, 170px); max-width: 100%; overflow: visible; }
+.kl-skin { fill: #f4dcc6; stroke: #d6b08f; stroke-width: 1.6; stroke-linejoin: round; }
+.kl-skin-back { stroke: none; }
+.kl-skin-line { fill: none; stroke: #d6b08f; stroke-width: 1.6; stroke-linecap: round; }
+.kl-skin-shade { fill: none; stroke: rgba(196, 150, 112, 0.28); stroke-width: 3; stroke-linecap: round; }
+.kl-crease { fill: none; stroke: #ddb999; stroke-width: 1.3; stroke-linecap: round; }
+.kl-tendon { fill: none; stroke: rgba(214, 176, 143, 0.35); stroke-width: 2; stroke-linecap: round; }
+.kl-nail { fill: #fbeee3; stroke: #e5c6aa; stroke-width: 1.1; }
+.kl-cuff { fill: #cdbfe8; }
+.kl-cuff-fold { fill: #ddd3f0; }
+.kl-finger { transition: transform 0.18s ease; }
+.kl-finger.is-on { transform: translateY(-7px); }
+.kl-finger.is-on .kl-skin { stroke: var(--ink); stroke-width: 2.6; }
+.kl-finger.is-on.f-L5 .kl-skin, .kl-finger.is-on.f-R5 .kl-skin { fill: var(--f5-on); }
+.kl-finger.is-on.f-L4 .kl-skin, .kl-finger.is-on.f-R4 .kl-skin { fill: var(--f4-on); }
+.kl-finger.is-on.f-L3 .kl-skin, .kl-finger.is-on.f-R3 .kl-skin { fill: var(--f3-on); }
+.kl-finger.is-on.f-L2 .kl-skin, .kl-finger.is-on.f-R2 .kl-skin { fill: var(--f2-on); }
+.kl-finger.is-on.f-LT .kl-skin, .kl-finger.is-on.f-RT .kl-skin { fill: var(--f1-on); }
+.kl-finger-badge circle { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
+.kl-finger-badge text { font-size: 13px; font-weight: 900; fill: var(--ink); }
 
 /* overlays */
 .kl-overlay { position: fixed; inset: 0; background: rgba(60, 50, 40, 0.28); display: grid; place-items: center; padding: 16px; z-index: 20; animation: kl-fade 0.2s ease; }
@@ -318,8 +392,7 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- responsive ---------- */
 @media (max-width: 760px) {
   .kl-hero { grid-template-columns: 1fr; margin-top: 3vh; }
-  .kl-guide { grid-template-columns: 1fr; justify-items: center; }
-  .kl-hands { max-width: 220px; }
+  .kl-hands { height: 96px; }
   .kl-block { width: 54px; height: 62px; margin-left: -27px; font-size: 1.9rem; }
 }
 

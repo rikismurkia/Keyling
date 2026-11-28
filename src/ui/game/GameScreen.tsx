@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Profile } from "../../core/storage/model";
-import { Backdrop } from "../../scene/Backdrop";
+import { Backdrop, biomeFor, sceneStyle, type BiomeId } from "../../scene/Backdrop";
 import { Monster, PlayerCharacter, type MonsterMood, type PlayerMood } from "../../scene/Characters";
 import { Hands } from "../../scene/Hands";
 import { VirtualKeyboard } from "../../scene/VirtualKeyboard";
@@ -49,6 +49,16 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
   const xs = useMemo(() => blockXs(view.blocks), [view.blocks]);
   const xsRef = useRef(xs);
   xsRef.current = xs;
+  const biome = biomeFor(view.segmentNo);
+  const [leavingBiome, setLeavingBiome] = useState<BiomeId | null>(null);
+  const prevBiome = useRef(biome);
+  useEffect(() => {
+    if (prevBiome.current === biome) return;
+    setLeavingBiome(prevBiome.current);
+    prevBiome.current = biome;
+    const id = window.setTimeout(() => setLeavingBiome(null), 1600);
+    return () => window.clearTimeout(id);
+  }, [biome]);
   const indexRef = useRef(view.index);
   indexRef.current = view.index;
 
@@ -98,8 +108,13 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
       const gap = controller.monster.gap;
       const monsterX = playerX - 95 - Math.max(0, Math.min(gap, 8)) * 40;
       if (worldRef.current) worldRef.current.style.transform = `translate3d(${-cam}px,0,0)`;
-      if (playerRef.current) playerRef.current.style.transform = `translate3d(${playerX - cam - 40}px,0,0)`;
-      if (monsterRef.current) monsterRef.current.style.transform = `translate3d(${monsterX - cam - 60}px,0,0)`;
+      if (playerRef.current) {
+        playerRef.current.style.transform = `translate3d(${playerX - cam - 46}px,0,0)`;
+        const walking = Math.abs(wantPlayer - playerX) > 3 ? "1" : "0";
+        if (playerRef.current.dataset.walking !== walking) playerRef.current.dataset.walking = walking;
+      }
+      // Keep the monster at least half in view so the chase stays readable.
+      if (monsterRef.current) monsterRef.current.style.transform = `translate3d(${Math.max(-30, monsterX - cam - 60)}px,0,0)`;
       sceneRef.current?.querySelectorAll<HTMLElement>(".kl-layer").forEach((el) => {
         const rate = Number(el.style.getPropertyValue("--rate")) || 0;
         const w = el.clientWidth || width;
@@ -151,6 +166,21 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
         <div className="kl-hud-progress" aria-label={t("progress")}>
           <div style={{ width: `${Math.round(view.segmentProgress * 100)}%` }} />
         </div>
+        <div
+          className={`kl-hud-mistakes ${view.mistakes >= 0.7 ? "is-high" : ""} ${view.meterFullAt && performance.now() - view.meterFullAt < 900 ? "is-full" : ""}`}
+          role="meter"
+          aria-label={t("mistakesBar")}
+          aria-valuemin={0}
+          aria-valuemax={controller.meter.capacity}
+          aria-valuenow={Math.round(view.mistakes * controller.meter.capacity)}
+          title={t("mistakesBar")}
+          data-testid="mistake-bar"
+        >
+          <span className="kl-hud-mistakes-icon" aria-hidden="true">✕</span>
+          <div className="kl-hud-mistakes-track">
+            <div style={{ width: `${Math.round(view.mistakes * 100)}%` }} />
+          </div>
+        </div>
         <span className="kl-hud-acc">
           {t("accuracy")} {formatPercent(view.accuracy, s.uiLanguage)}
         </span>
@@ -184,8 +214,9 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
         }}
         onCompositionEnd={(e) => controller.composition(e.data)}
       >
-        <div className="kl-scene" ref={sceneRef}>
-          <Backdrop />
+        <div className="kl-scene" ref={sceneRef} style={sceneStyle(biome)} data-biome={biome}>
+          <Backdrop key={biome} biome={biome} />
+          {leavingBiome && <Backdrop key={`old-${leavingBiome}`} biome={leavingBiome} leaving />}
           <div className="kl-ground" />
           <div className="kl-world" ref={worldRef}>
             {visible.map(({ b, i }) => (
@@ -210,7 +241,7 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
             <Monster mood={monsterMood} variant="lilac" />
           </div>
           <div className="kl-actor kl-actor-player" ref={playerRef}>
-            <PlayerCharacter avatar={profile.avatar} mood={playerMood} key={view.index % 2} />
+            <PlayerCharacter avatar={profile.avatar} mood={playerMood} size={92} key={view.index % 2} />
           </div>
 
           {view.newKeys.length > 0 && view.index < 6 && (
@@ -219,7 +250,9 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
           {view.focus && view.newKeys.length === 0 && view.index < 4 && view.segmentNo > 1 && (
             <div className="kl-toast">{t("focusHint", { key: keyLabel(view.focus, t) })}</div>
           )}
-          {view.caughtAt && performance.now() - view.caughtAt < 1800 && <div className="kl-toast kl-toast-soft">{t("caught")}</div>}
+          {view.caughtAt && performance.now() - view.caughtAt < 1800 && (
+            <div className="kl-toast kl-toast-soft">{view.meterFullAt === view.caughtAt ? t("meterFull") : t("caught")}</div>
+          )}
         </div>
 
         <div className={`kl-hint ${helpLevel ? `help-${helpLevel}` : ""}`} aria-live="off">
@@ -236,21 +269,22 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
           )}
         </div>
 
-        {(showKeyboard || showHands) && (
-          <div className="kl-guide">
-            {showKeyboard && (
-              <VirtualKeyboard
-                layout={controller.layout}
-                targetCode={highlightOn ? (view.target?.code ?? null) : null}
-                modifierCodes={highlightOn ? (view.target?.modifiers ?? []) : []}
-                wrongCode={recentFeedback?.kind === "wrong" ? recentFeedback.wrongCode : null}
-                emphasize={helpLevel > 0}
-                unlocked={view.unlockedSet}
-              />
-            )}
-            {showHands && <Hands fingers={highlightOn ? (view.target?.fingers ?? []) : []} />}
+        {/* Fixed slots: help appearing or fading never moves anything else. */}
+        <div className="kl-guide">
+          <div className={`kl-guide-slot kl-guide-keys ${showKeyboard ? "" : "is-hidden"}`} aria-hidden={!showKeyboard}>
+            <VirtualKeyboard
+              layout={controller.layout}
+              targetCode={highlightOn ? (view.target?.code ?? null) : null}
+              modifierCodes={highlightOn ? (view.target?.modifiers ?? []) : []}
+              wrongCode={recentFeedback?.kind === "wrong" ? recentFeedback.wrongCode : null}
+              emphasize={helpLevel > 0}
+              unlocked={view.unlockedSet}
+            />
           </div>
-        )}
+          <div className={`kl-guide-slot kl-guide-hands ${showHands ? "" : "is-hidden"}`} data-testid="hands-slot" aria-hidden={!showHands}>
+            <Hands fingers={showHands && highlightOn ? (view.target?.fingers ?? []) : []} />
+          </div>
+        </div>
       </div>
 
       {view.mismatch && (

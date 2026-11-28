@@ -40,13 +40,16 @@ describe("generateBlocks", () => {
     }
   });
 
-  it("starts a new player on F and J only, in short groups", () => {
+  it("starts a new player on F, J and the space bar, in short groups", () => {
     const order = teachingOrder(usQwerty, en);
     const p = newLayoutProgress("us-qwerty", order);
     const w = computeWeights(p, order, target);
     const blocks = generateBlocks({ weights: w, handOf: hand(), length: 30, rng: createRng(7) });
-    expect(new Set(blocks.map((b) => b.char))).toEqual(new Set(["f", "j"]));
-    expect(blocks.some((b) => b.gapBefore)).toBe(true);
+    expect(new Set(blocks.map((b) => b.char))).toEqual(new Set(["f", "j", " "]));
+    // Groups are separated by a typed space, never two spaces in a row.
+    const text = blocks.map((b) => b.char).join("");
+    expect(text).not.toMatch(/  /);
+    expect(text.split(" ").every((g) => g.length >= 1 && g.length <= 2)).toBe(true);
   });
 
   it("does not repeat one character three times in a row", () => {
