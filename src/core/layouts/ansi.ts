@@ -133,15 +133,15 @@ export const US_CHARS: CharMap = {
 };
 
 /**
- * Letter teaching order on QWERTY-position layouts: home-row pairs first
- * (index fingers outwards), then space, then the reaches row by row.
+ * Letter teaching order on QWERTY-position layouts: F, J and the space bar
+ * together from the very first lesson (so chunks are separated by a real
+ * space, as in BabyType), then the home row outwards and the reaches row by row.
  */
 export const QWERTY_LETTER_ORDER: string[][] = [
-  ["f", "j"],
+  ["f", "j", " "],
   ["d", "k"],
   ["s", "l"],
   ["a", ";"],
-  [" "],
   ["g", "h"],
   ["e", "i"],
   ["r", "u"],

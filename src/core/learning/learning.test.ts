@@ -12,9 +12,9 @@ import { newLayoutProgress, type LayoutProgress } from "./progress";
 const order = teachingOrder(usQwerty, en);
 const target = targetMsPerChar("steady"); // 500 ms
 
-/** Type a segment of alternating f/j at a given speed with optional mistakes. */
+/** Type a segment cycling through the unlocked keys (f, j, space…) at a given speed with optional mistakes. */
 function playSegment(p: LayoutProgress, n: number, ms: number, mistakeEvery = 0): ReturnType<typeof completeSegment> {
-  const chars = p.unlocked.filter((c) => c !== " ");
+  const chars = p.unlocked;
   const blocks: Block[] = Array.from({ length: n }, (_, i) => ({ char: chars[i % chars.length]!, gapBefore: false }));
   const run = new TypingRun(blocks, 0);
   let t = 0;
@@ -61,12 +61,12 @@ describe("unlocking new keys", () => {
 
   it("needs a stable result over more than one segment", () => {
     let p = newLayoutProgress("us-qwerty", order);
-    const r1 = playSegment(p, 50, 250);
+    const r1 = playSegment(p, 66, 250);
     expect(r1.unlockedNow).toEqual([]);
     p = r1.progress;
-    const r2 = playSegment(p, 50, 250);
+    const r2 = playSegment(p, 66, 250);
     expect(r2.unlockedNow).toEqual(["d", "k"]);
-    expect(r2.progress.unlocked).toEqual(["f", "j", "d", "k"]);
+    expect(r2.progress.unlocked).toEqual(["f", "j", " ", "d", "k"]);
   });
 
   it("does not unlock while accuracy is below the threshold", () => {
@@ -76,28 +76,28 @@ describe("unlocking new keys", () => {
       expect(r.unlockedNow).toEqual([]);
       p = r.progress;
     }
-    expect(p.unlocked).toEqual(["f", "j"]);
+    expect(p.unlocked).toEqual(["f", "j", " "]);
   });
 
   it("does not unlock while speed is below the target pace", () => {
     let p = newLayoutProgress("us-qwerty", order);
     for (let i = 0; i < 4; i++) p = playSegment(p, 50, 900).progress;
-    expect(p.unlocked).toEqual(["f", "j"]);
+    expect(p.unlocked).toEqual(["f", "j", " "]);
   });
 
   it("never re-locks a learned key after a bad segment", () => {
     let p = newLayoutProgress("us-qwerty", order);
-    p = playSegment(p, 50, 250).progress;
-    p = playSegment(p, 50, 250).progress;
+    p = playSegment(p, 66, 250).progress;
+    p = playSegment(p, 66, 250).progress;
     expect(p.unlocked).toContain("d");
     p = playSegment(p, 40, 1500, 2).progress;
-    expect(p.unlocked).toEqual(["f", "j", "d", "k"]);
+    expect(p.unlocked).toEqual(["f", "j", " ", "d", "k"]);
   });
 
   it("short abandoned segments do not count towards stability", () => {
     const p = newLayoutProgress("us-qwerty", order);
     const r = playSegment(p, 5, 250);
     expect(r.progress.segmentCount).toBe(0);
-    expect(r.progress.keys.f!.attempts).toBe(3);
+    expect(r.progress.keys.f!.attempts).toBe(2); // f j ␣ f j
   });
 });

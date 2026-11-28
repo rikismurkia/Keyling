@@ -32,6 +32,6 @@ describe("languages", () => {
     const enOrder = teachingOrder(ltNumeric, en).flat();
     expect(enOrder).not.toContain("ė");
     expect(enOrder).toContain("q");
-    expect(teachingOrder(usQwerty, en)[0]).toEqual(["f", "j"]);
+    expect(teachingOrder(usQwerty, en)[0]).toEqual(["f", "j", " "]);
   });
 });

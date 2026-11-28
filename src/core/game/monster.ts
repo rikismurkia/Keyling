@@ -62,6 +62,16 @@ export class MonsterPacer {
     if (this.opts.mode === "learning") this.assist = Math.min(0.5, this.assist + (streak >= 3 ? 0.15 : 0.08));
   }
 
+  /** The mistake bar filled up: the monster jumps right behind the player. */
+  forceCatch(): void {
+    this.catches++;
+    this.position = this.player - 0.3;
+    if (this.opts.mode !== "challenge") {
+      this.breather = 1500;
+      if (this.opts.mode === "learning") this.assist = Math.min(0.5, this.assist + 0.1);
+    }
+  }
+
   /** Advance by dt of ACTIVE time. Returns "catch" when the monster reaches the player. */
   update(dtMs: number): MonsterEvent {
     const dt = Math.min(dtMs, 100) / 1000; // clamp big frame gaps

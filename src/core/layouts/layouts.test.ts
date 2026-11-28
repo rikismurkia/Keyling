@@ -13,8 +13,8 @@ describe("layouts", () => {
     }
   });
 
-  it("starts with the F/J home pair", () => {
-    for (const layout of LAYOUTS) expect(layout.learningOrder[0]).toEqual(["f", "j"]);
+  it("starts with F, J and the space bar", () => {
+    for (const layout of LAYOUTS) expect(layout.learningOrder[0]).toEqual(["f", "j", " "]);
   });
 
   it("LT numeric matches xkb lt(basic) on the number row", () => {

@@ -9,6 +9,7 @@ import { unlockProgress, type KeyUnlockStatus } from "../../core/learning/unlock
 import { activeKeys, typicalCpm, type LayoutProgress } from "../../core/learning/progress";
 import { ActiveClock } from "../../core/game/clock";
 import { baseRateFor, MonsterPacer } from "../../core/game/monster";
+import { MistakeMeter } from "../../core/game/mistakeMeter";
 import {
   applyRun,
   buildReport,
@@ -60,6 +61,10 @@ export interface GameView {
   focus: string | null;
   newKeys: string[];
   caughtAt: number | null;
+  /** Mistake bar fill, 0..1. */
+  mistakes: number;
+  /** performance.now() when the mistake bar last filled up. */
+  meterFullAt: number | null;
   mismatch: boolean;
   segment: SegmentInfo | null;
   report: SessionReport | null;
@@ -72,6 +77,7 @@ export interface GameView {
 
 export class GameController {
   readonly layout: Layout;
+  readonly meter = new MistakeMeter();
   private order: string[][];
   private progress: LayoutProgress;
   private readonly startProgress: LayoutProgress;
@@ -106,7 +112,7 @@ export class GameController {
   private emptyView(): GameView {
     return {
       phase: "playing", pauseReason: null, blocks: [], index: 0, feedback: null, wrongStreak: 0, accuracy: null,
-      segmentNo: 0, segmentProgress: 0, focus: null, newKeys: [], caughtAt: null, mismatch: false, segment: null,
+      segmentNo: 0, segmentProgress: 0, focus: null, newKeys: [], caughtAt: null, mistakes: 0, meterFullAt: null, mismatch: false, segment: null,
       report: null, unlockedSet: new Set(), target: null,
       assist: assistFor(undefined, this.targetMs, 0), blockSince: 0,
     };
@@ -147,6 +153,7 @@ export class GameController {
     this.run = new TypingRun(this.plan.blocks, this.clock.now());
     const mode = this.profile.settings.mode;
     this.monster = new MonsterPacer({ mode, baseRate: baseRateFor(mode, typicalCpm(this.progress)), newKeys: newKeys.length > 0 });
+    this.meter.reset();
     const intro = newKeys.length > 0;
     if (!intro) this.clock.start();
     this.lastTick = null;
@@ -159,6 +166,7 @@ export class GameController {
       wrongStreak: 0,
       segmentNo: this.view.segmentNo + 1,
       segmentProgress: 0,
+      mistakes: 0,
       focus: this.plan.focus,
       newKeys,
       segment: null,
@@ -224,6 +232,7 @@ export class GameController {
     if (res.kind === "correct") {
       this.sessionCorrect++;
       this.monster.onCorrect(this.run.recentRate());
+      this.meter.onCorrect();
       if (this.soundOn()) sounds.correct(res.index % 4);
       if (res.done) {
         this.finishSegment();
@@ -235,6 +244,7 @@ export class GameController {
         wrongStreak: 0,
         accuracy: this.run.accuracy(),
         segmentProgress: this.run.index / this.plan.blocks.length,
+        mistakes: this.meter.fraction,
         target: this.targetInfo(),
         assist: this.assistNow(0),
         blockSince: now,
@@ -243,7 +253,11 @@ export class GameController {
       this.sessionWrong++;
       this.monster.onWrong(res.streak);
       if (this.soundOn()) sounds.wrong();
+      const full = this.meter.onWrong();
+      if (full) this.monster.forceCatch();
       this.emit({
+        mistakes: full ? 1 : this.meter.fraction,
+        ...(full ? { meterFullAt: now, caughtAt: now } : {}),
         feedback: { kind: "wrong", at: now, expected: res.expected, wrongCode: code, capsLock: res.capsLockHint },
         wrongStreak: res.streak,
         accuracy: this.run.accuracy(),
