@@ -81,7 +81,7 @@ Trys nepriklausomi pasirinkimai: `uiLanguage`, `exerciseLanguage`, `layoutId`. P
 Kiekvienas etapas yra atskiras PR su veikiančia versija.
 
 1. **Vertikalus kelias.** Karkasas, CI, išdėstymai (US, LT numerinis), įvestis, statistika, generatorius, pirmo paleidimo nustatymai, pirštų paaiškinimas, F/J pamoka, scena su blokeliais ir monstru (mokymosi režimas), rezultatai, išsaugojimas, tęsimas. Testai.
-2. **Adaptyvumas.** Silpnų klavišų svoriai, atrakinimas su paaiškinimu („Šiandien daugiau K…“), pagalbos mažinimas, gebėjimų patikrinimas patyrusiems.
+2. **Adaptyvumas.** *(PR #2)* Pagalba mažėja pagal klavišo įvaldymą: nauji ir silpni klavišai rodomi su rankų schema, besimokomi tik klaviatūroje, įvaldyti paryškinami po 1,2 s dvejonės, ilgai stabilūs po 3 s; klaida pagalbą grąžina. Naujas klavišas pristatomas kortele prieš atkarpą. Pradžios ekrane ir tarp atkarpų rodoma, ko trūksta iki naujo klavišo. Gebėjimų patikrinimas: žingsniai po grupę, sustoja ties pirma nepatogia (≥ 90 % tikslumas, mediana ≤ 1,35 × tikslo), stabilumo nesuteikia. Pradinis aprašas: Silpnų klavišų svoriai, atrakinimas su paaiškinimu („Šiandien daugiau K…“), pagalbos mažinimas, gebėjimų patikrinimas patyrusiems.
 3. **Režimai ir kalbos.** Iššūkio ir ramus režimai, pilnas LT/EN žodžių kelias (pseudožodžiai → žodžiai), didžiosios raidės ir Shift, skyryba.
 4. **Motyvacija.** Kosmetiniai apdovanojimai (personažo spalvos, aksesuarai, fonai), pasiekimai tarp atkarpų, galimybė juos išjungti.
 5. **Statistika ir šlifavimas.** Klavišų žemėlapis, sesijų istorija, garsai, reduced motion, profilių valdymas, eksportas/importas, PWA.

@@ -1,9 +1,13 @@
 import type { Page } from "@playwright/test";
 
 /** Physical key codes for the characters used in early lessons (US and LT numeric share letters). */
-export const CODE: Record<string, string> = {
-  f: "KeyF", j: "KeyJ", d: "KeyD", k: "KeyK", s: "KeyS", l: "KeyL", a: "KeyA", ";": "Semicolon", " ": "Space",
-};
+const PUNCT: Record<string, string> = { ";": "Semicolon", " ": "Space", ",": "Comma", ".": "Period", "/": "Slash" };
+
+export function codeFor(c: string): string {
+  if (PUNCT[c]) return PUNCT[c]!;
+  if (/^[a-z]$/.test(c)) return `Key${c.toUpperCase()}`;
+  return c;
+}
 
 export async function onboard(page: Page, opts: { name?: string; ui?: "lt" | "en" } = {}) {
   await page.goto("/");
@@ -27,7 +31,18 @@ export async function typeCorrect(page: Page, n: number, delayMs = 0) {
   for (let i = 0; i < n; i++) {
     const c = await currentChar(page);
     if (c === null) return;
-    await page.keyboard.press(CODE[c] ?? c);
+    await page.keyboard.press(codeFor(c));
     if (delayMs) await page.waitForTimeout(delayMs);
+  }
+}
+
+/** Type until the segment interlude appears (or `max` presses). */
+export async function finishSegment(page: Page, delayMs = 35, max = 120) {
+  for (let i = 0; i < max; i++) {
+    if (await page.locator("#seg-title").count()) return;
+    const c = await currentChar(page);
+    if (c === null) { await page.waitForTimeout(50); continue; }
+    await page.keyboard.press(codeFor(c));
+    await page.waitForTimeout(delayMs);
   }
 }

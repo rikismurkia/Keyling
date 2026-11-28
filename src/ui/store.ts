@@ -51,9 +51,9 @@ export function updateProfile(id: string, fn: (p: Profile) => Profile): void {
   setState({ ...state, profiles: state.profiles.map((p) => (p.id === id ? fn(p) : p)) });
 }
 
-export function createProfile(name: string, avatar: Avatar, settings: Settings): Profile {
+export function createProfile(name: string, avatar: Avatar, settings: Settings, placementPending = false): Profile {
   const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const profile: Profile = { id, name, avatar, createdAt: Date.now(), introDone: false, settings, progress: {}, sessions: [] };
+  const profile: Profile = { id, name, avatar, createdAt: Date.now(), introDone: false, placementPending, settings, progress: {}, sessions: [] };
   setState({ ...state, activeProfileId: id, profiles: [...state.profiles, profile] });
   return profile;
 }
