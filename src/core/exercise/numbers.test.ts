@@ -58,6 +58,14 @@ describe("numbers", () => {
     expect(numbers.length / chunks.length).toBeLessThan(0.5);
   });
 
+  it("every segment with digits unlocked shows a number among the first two chunks", () => {
+    const chars = [..."abcdefghijklmnopqrstuvwxyz", " ", "4", "7"];
+    for (let seed = 1; seed <= 300; seed++) {
+      const text = blocksFor(chars, () => 1, seed).map((b) => b.char).join("");
+      expect(text.split(" ").slice(0, 2).some((c) => /^\d+$/.test(c)), `seed ${seed}: ${text.slice(0, 30)}`).toBe(true);
+    }
+  });
+
   it("weak digits get more practice and locked digits never appear", () => {
     const chars = [..."abcdefghijklmnopqrstuvwxyz", " ", "4", "7", "5", "6"];
     const text = blocksFor(chars, (c) => (c === "7" ? 12 : 1), 4).map((b) => b.char).join("");

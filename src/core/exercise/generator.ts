@@ -178,11 +178,17 @@ export function generateBlocks(opts: GenerateOptions): Block[] {
     return out;
   };
 
+  let chunkNo = 0;
+  let numbers = 0;
   while (typed < opts.length) {
     let chunk: string[];
     let fromWord = false;
-    if (numberShare > 0 && rng() < numberShare) {
+    // Chance alone could leave a short segment without a single number: the second chunk is one if none came first.
+    const dueNumber = numberShare > 0 && chunkNo === 1 && numbers === 0;
+    chunkNo++;
+    if (numberShare > 0 && (dueNumber || rng() < numberShare)) {
       chunk = number();
+      numbers++;
     } else if (words.length && rng() < wordShare) {
       const pool = focusWords.length && rng() < 0.6 ? focusWords : words;
       chunk = [...pool[Math.floor(rng() * pool.length)]!];
