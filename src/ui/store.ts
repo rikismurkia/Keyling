@@ -1,3 +1,4 @@
+import { emptyRewards } from "../core/rewards/rewards";
 import { useSyncExternalStore } from "react";
 import { teachingOrder } from "../core/languages/compat";
 import { getLanguage } from "../core/languages/languages";
@@ -53,7 +54,7 @@ export function updateProfile(id: string, fn: (p: Profile) => Profile): void {
 
 export function createProfile(name: string, avatar: Avatar, settings: Settings, placementPending = false): Profile {
   const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const profile: Profile = { id, name, avatar, createdAt: Date.now(), introDone: false, placementPending, settings, progress: {}, sessions: [] };
+  const profile: Profile = { id, name, avatar, createdAt: Date.now(), introDone: false, placementPending, settings, progress: {}, sessions: [], rewards: emptyRewards() };
   setState({ ...state, activeProfileId: id, profiles: [...state.profiles, profile] });
   return profile;
 }

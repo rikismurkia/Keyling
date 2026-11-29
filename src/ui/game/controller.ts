@@ -11,6 +11,7 @@ import { ActiveClock } from "../../core/game/clock";
 import { baseRateFor, MonsterPacer } from "../../core/game/monster";
 import { MistakeMeter } from "../../core/game/mistakeMeter";
 import { statKey } from "../../core/exercise/generator";
+import { applyRewardEvent } from "../../core/rewards/rewards";
 import {
   applyRun,
   buildReport,
@@ -49,6 +50,8 @@ export interface SegmentInfo {
   next: string[] | null;
   /** Challenge mode: the monster caught the player and ended this segment early. */
   caught: boolean;
+  /** Achievements earned with this segment. */
+  earned: string[];
 }
 
 export interface GameView {
@@ -81,6 +84,8 @@ export interface GameView {
 export class GameController {
   readonly layout: Layout;
   readonly meter = new MistakeMeter();
+  /** Everything earned during this session (shown on the results screen). */
+  sessionEarned: string[] = [];
   private order: string[][];
   private progress: LayoutProgress;
   private readonly startProgress: LayoutProgress;
@@ -312,6 +317,18 @@ export class GameController {
     const out = completeSegment(this.progress, this.run, this.order, this.targetMs, Date.now());
     this.progress = out.progress;
     if (out.cpm !== null) this.sessionCpms.push(out.cpm);
+    const reward = applyRewardEvent(this.profile.rewards, {
+      kind: "segment",
+      correct: this.run.resolutions.length,
+      wrong: this.run.resolutions.reduce((a, r) => a + r.misses, 0),
+      accuracy: out.accuracy,
+      unlockedNow: out.unlockedNow,
+      unlocked: this.progress.unlocked,
+      mode: this.profile.settings.mode,
+      caught,
+    });
+    this.profile = { ...this.profile, rewards: reward.state };
+    this.sessionEarned = [...this.sessionEarned, ...reward.earned];
     this.save();
     if (out.unlockedNow.length && this.soundOn()) sounds.unlock();
     this.emit({
@@ -327,6 +344,7 @@ export class GameController {
         unlockedNow: out.unlockedNow,
         blockingKey: out.blockingKey,
         caught,
+        earned: reward.earned,
         ...(() => {
           const u = unlockProgress(this.progress, this.order, this.targetMs);
           return { blocking: u.blocking.slice(0, 2), next: u.next };
@@ -368,7 +386,9 @@ export class GameController {
     };
     const report = buildReport(summary, this.profile.sessions, this.startProgress, this.progress, this.order, this.targetMs);
     if (summary.correct > 0) {
-      this.profile = { ...this.profile, sessions: [...this.profile.sessions, summary].slice(-200) };
+      const reward = applyRewardEvent(this.profile.rewards, { kind: "session" });
+      this.sessionEarned = [...this.sessionEarned, ...reward.earned];
+      this.profile = { ...this.profile, sessions: [...this.profile.sessions, summary].slice(-200), rewards: reward.state };
       this.save();
     }
     this.emit({ phase: "done", report });
@@ -378,6 +398,13 @@ export class GameController {
     const progress = this.progress;
     const layoutId = this.layout.id;
     const sessions = this.profile.sessions;
-    updateProfile(this.profile.id, (p) => ({ ...p, progress: { ...p.progress, [layoutId]: progress }, sessions }));
+    // Keep cosmetics chosen elsewhere (equipped), take counters and achievements from the game.
+    const { earned, stats } = this.profile.rewards;
+    updateProfile(this.profile.id, (p) => ({
+      ...p,
+      progress: { ...p.progress, [layoutId]: progress },
+      sessions,
+      rewards: { ...p.rewards, earned: [...new Set([...p.rewards.earned, ...earned])], stats },
+    }));
   }
 }

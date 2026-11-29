@@ -3,6 +3,7 @@ import { teachingOrder } from "../languages/compat";
 import { en } from "../languages/languages";
 import { ltNumeric, usQwerty } from "../layouts/layouts";
 import { newLayoutProgress } from "../learning/progress";
+import { emptyRewards } from "../rewards/rewards";
 import { defaultSettings, emptySave, type Profile, type SaveData } from "./model";
 import { exportSave, importSave, loadSave, parseSave, STORAGE_KEY, writeSave, type KeyValueStore } from "./storage";
 
@@ -24,6 +25,7 @@ function profile(id: string): Profile {
     settings: defaultSettings("lt"),
     progress: { "us-qwerty": p },
     sessions: [],
+    rewards: { ...emptyRewards(), earned: ["firstSegment"], equipped: { hat: "leaf", palette: null, monster: null } },
   };
 }
 

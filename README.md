@@ -31,12 +31,14 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 - Išdėstymai: US QWERTY ir lietuvių numerinis (Windows „Lithuanian“, Linux xkb `lt`).
 
 - 3 etapas: žodžių kelias (grupelės → pseudožodžiai pagal kalbos raidžių poras → vis daugiau tikrų LT/EN žodžių), skyryba žodžių gale, didžiosios raidės kaip atskirai mokomas „Shift“ žingsnis, trys režimai (mokymasis, ramus, iššūkis) su greitu pasirinkimu pradžios ekrane.
+- 4 etapas: pasiekimai ir kosmetiniai apdovanojimai (aksesuarai, personažo ir monstro spalvos), Spinta, galimybė viską išjungti nustatymuose.
 
 ## Kur kas konfigūruojama
 
 | Ką keisti | Kur |
 |---|---|
 | Mokymo slenksčiai, mišinys 50/30/20, tempai | `src/core/learning/config.ts` |
+| Pasiekimai, jų sąlygos ir daiktai | `src/core/rewards/rewards.ts` (`ACHIEVEMENTS`, `ITEMS`, `REWARD_RULES`) |
 | Atkarpos ir sesijos trukmė | `src/core/game/session.ts` (`SEGMENT_SECONDS`, `SESSION_SECONDS`) |
 | Monstro tempas | `src/core/game/monster.ts` |
 | Pagalbos mažinimo uždelsimai | `src/core/learning/assist.ts` |

@@ -9,9 +9,10 @@ import { Onboarding } from "./screens/Onboarding";
 import { Placement } from "./screens/Placement";
 import { Results } from "./screens/Results";
 import { SettingsScreen } from "./screens/SettingsScreen";
+import { Wardrobe } from "./screens/Wardrobe";
 import { activeProfile, updateProfile, useSave } from "./store";
 
-type Screen = "home" | "game" | "results" | "settings" | "newProfile";
+type Screen = "home" | "game" | "results" | "settings" | "newProfile" | "wardrobe";
 
 function usePrefersReducedMotion(): boolean {
   const query = "(prefers-reduced-motion: reduce)";
@@ -31,6 +32,7 @@ export function App() {
   const profile = activeProfile(save);
   const [screen, setScreen] = useState<Screen>("home");
   const [report, setReport] = useState<SessionReport | null>(null);
+  const [sessionEarned, setSessionEarned] = useState<string[]>([]);
   const [gameKey, setGameKey] = useState(0);
   const systemReduced = usePrefersReducedMotion();
   const ui = profile?.settings.uiLanguage ?? save.deviceUiLanguage;
@@ -45,6 +47,7 @@ export function App() {
 
   const onResults = useCallback((c: GameController) => {
     setReport(c.view.report);
+    setSessionEarned(c.sessionEarned);
     setScreen("results");
   }, []);
 
@@ -79,6 +82,7 @@ export function App() {
       return report ? (
         <Results
           report={report}
+          earned={sessionEarned}
           profile={profile}
           t={t}
           onHome={() => setScreen("home")}
@@ -88,6 +92,8 @@ export function App() {
           }}
         />
       ) : null;
+    case "wardrobe":
+      return <Wardrobe profile={profile} t={t} onDone={() => setScreen("home")} />;
     case "settings":
       return <SettingsScreen profile={profile} onDone={() => setScreen("home")} />;
     default:
@@ -100,6 +106,7 @@ export function App() {
             setScreen("game");
           }}
           onSettings={() => setScreen("settings")}
+          onWardrobe={() => setScreen("wardrobe")}
           onNewProfile={() => setScreen("newProfile")}
         />
       );

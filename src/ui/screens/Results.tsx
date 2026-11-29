@@ -1,14 +1,15 @@
 import type { SessionReport } from "../../core/game/session";
 import type { Profile } from "../../core/storage/model";
 import { formatPercent, keyLabel, type Translator } from "../../i18n/strings";
+import { EarnedList } from "./EarnedList";
 
 function signed(n: number, digits = 0): string {
   const v = n.toFixed(digits);
   return n > 0 ? `+${v}` : v;
 }
 
-export function Results({ report, profile, t, onAgain, onHome }: {
-  report: SessionReport; profile: Profile; t: Translator; onAgain: () => void; onHome: () => void;
+export function Results({ report, profile, t, onAgain, onHome, earned = [] }: {
+  report: SessionReport; profile: Profile; t: Translator; onAgain: () => void; onHome: () => void; earned?: string[];
 }) {
   const { summary } = report;
   const lang = profile.settings.uiLanguage;
@@ -32,6 +33,7 @@ export function Results({ report, profile, t, onAgain, onHome }: {
         {report.cpmDelta === null && <p className="kl-muted">{t("firstSession")}</p>}
         {wpm !== null && <p className="kl-muted kl-small">{t("wpmNote", { wpm })}</p>}
 
+        {profile.settings.showRewards && earned.length > 0 && <EarnedList earned={earned} t={t} />}
         {summary.unlocked.length > 0 && (
           <p className="kl-unlock">{t("unlocked", { keys: summary.unlocked.map((c) => keyLabel(c, t)).join(" ") })}</p>
         )}

@@ -19,3 +19,18 @@ describe("ui strings", () => {
     expect(translator("lt")("pressKey", { key: "F" })).toBe("Spausk F");
   });
 });
+
+import { ACHIEVEMENTS, ITEMS } from "../core/rewards/rewards";
+
+describe("reward strings", () => {
+  it("every achievement and item has a name in both languages", () => {
+    for (const lang of ["lt", "en"] as const) {
+      const s = STRINGS[lang] as Record<string, string>;
+      for (const a of ACHIEVEMENTS) {
+        expect(s[`ach_${a.id}`], `${lang} ach_${a.id}`).toBeTruthy();
+        expect(s[`ach_${a.id}_how`], `${lang} ach_${a.id}_how`).toBeTruthy();
+      }
+      for (const i of ITEMS) expect(s[`item_${i.id}`], `${lang} item_${i.id}`).toBeTruthy();
+    }
+  });
+});

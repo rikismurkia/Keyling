@@ -435,3 +435,23 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- stage 3 ---------- */
 .kl-caught { font-weight: 800; color: #5b4a86; background: #f3effa; padding: 8px 12px; border-radius: 10px; }
 .kl-mode-pick { margin: 2px 0 10px; }
+
+/* ---------- stage 4: rewards ---------- */
+.kl-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 4px; border-radius: 99px; background: #f4cf6b; color: #6b5214; font-size: 0.8rem; font-weight: 900; }
+.kl-earned { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; text-align: left; }
+.kl-earned li { display: flex; gap: 10px; align-items: center; background: #fff6dc; border: 2px solid #f1dc9c; border-radius: 12px; padding: 8px 12px; animation: kl-pop 0.5s ease; }
+.kl-earned small, .kl-achievements small { display: block; color: var(--ink-soft); font-weight: 600; }
+.kl-ach-mark { font-size: 1.4rem; color: #e3b94e; line-height: 1; }
+@keyframes kl-pop { 0% { transform: scale(0.9); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } }
+.kl-wardrobe-head { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.kl-wardrobe-head > div { flex: 1; }
+.kl-wardrobe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.kl-wardrobe-item { border: 2px solid #e6dac8; background: #fff; border-radius: 14px; padding: 8px 6px; cursor: pointer; display: grid; justify-items: center; gap: 2px; font-weight: 700; text-align: center; }
+.kl-wardrobe-item[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.kl-wardrobe-item.is-locked { cursor: not-allowed; background: var(--paper); }
+.kl-wardrobe-item.is-locked .kl-wardrobe-art { filter: grayscale(1) brightness(1.15); opacity: 0.45; }
+.kl-wardrobe-item small { font-size: 0.72rem; color: var(--ink-soft); font-weight: 600; line-height: 1.2; }
+.kl-wardrobe-art { height: 64px; display: grid; place-items: end center; }
+.kl-achievements { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.kl-achievements li { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--paper); opacity: 0.7; }
+.kl-achievements li.is-done { background: #fff6dc; opacity: 1; }

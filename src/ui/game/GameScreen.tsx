@@ -9,6 +9,7 @@ import { updateProfile } from "../store";
 import { unlockLine } from "../unlockText";
 import { findStroke } from "../../core/layouts/layouts";
 import { GameController } from "./controller";
+import { EarnedList } from "../screens/EarnedList";
 import { SHIFT_TOKEN } from "../../core/exercise/generator";
 
 const STEP = 84; // px between blocks
@@ -239,10 +240,17 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
             ))}
           </div>
           <div className="kl-actor kl-actor-monster" ref={monsterRef}>
-            <Monster mood={monsterMood} variant="lilac" />
+            <Monster mood={monsterMood} variant={s.showRewards ? profile.rewards.equipped.monster : null} />
           </div>
           <div className="kl-actor kl-actor-player" ref={playerRef}>
-            <PlayerCharacter avatar={profile.avatar} mood={playerMood} size={92} key={view.index % 2} />
+            <PlayerCharacter
+              avatar={profile.avatar}
+              mood={playerMood}
+              size={92}
+              hat={s.showRewards ? profile.rewards.equipped.hat : null}
+              palette={s.showRewards ? profile.rewards.equipped.palette : null}
+              key={view.index % 2}
+            />
           </div>
 
           {view.newKeys.length > 0 && view.index < 6 && (
@@ -352,6 +360,7 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
           <div className="kl-card">
             <h2 id="seg-title">{t("segmentOf", { n: view.segment.number })}</h2>
             {view.segment.caught && <p className="kl-caught" data-testid="challenge-caught">{t("challengeCaught")}</p>}
+            {s.showRewards && view.segment.earned.length > 0 && <EarnedList earned={view.segment.earned} t={t} />}
             <div className="kl-stats-row">
               <div>
                 <strong>{formatPercent(view.segment.accuracy, s.uiLanguage)}</strong>
