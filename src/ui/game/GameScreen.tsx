@@ -9,6 +9,7 @@ import { updateProfile } from "../store";
 import { unlockLine } from "../unlockText";
 import { findStroke } from "../../core/layouts/layouts";
 import { GameController } from "./controller";
+import { SHIFT_TOKEN } from "../../core/exercise/generator";
 
 const STEP = 84; // px between blocks
 const GAP = 34; // extra px between chunks
@@ -323,6 +324,7 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
               ))}
             </h2>
             {view.newKeys.map((c) => {
+              if (c === SHIFT_TOKEN) return <p key={c}>{t("shiftIntroText")}</p>;
               const stroke = findStroke(controller.layout, c);
               return stroke ? (
                 <p key={c}>
@@ -332,8 +334,8 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
             })}
             <VirtualKeyboard
               layout={controller.layout}
-              targetCode={findStroke(controller.layout, view.newKeys[0] ?? "")?.key.code ?? null}
-              modifierCodes={view.newKeys.slice(1).map((c) => findStroke(controller.layout, c)?.key.code ?? "")}
+              targetCode={view.newKeys[0] === SHIFT_TOKEN ? "ShiftLeft" : (findStroke(controller.layout, view.newKeys[0] ?? "")?.key.code ?? null)}
+              modifierCodes={view.newKeys[0] === SHIFT_TOKEN ? ["ShiftRight"] : view.newKeys.slice(1).map((c) => findStroke(controller.layout, c)?.key.code ?? "")}
               unlocked={view.unlockedSet}
             />
             <div className="kl-card-actions">
@@ -349,6 +351,7 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
         <div className="kl-overlay kl-overlay-light" role="dialog" aria-modal="true" aria-labelledby="seg-title">
           <div className="kl-card">
             <h2 id="seg-title">{t("segmentOf", { n: view.segment.number })}</h2>
+            {view.segment.caught && <p className="kl-caught" data-testid="challenge-caught">{t("challengeCaught")}</p>}
             <div className="kl-stats-row">
               <div>
                 <strong>{formatPercent(view.segment.accuracy, s.uiLanguage)}</strong>

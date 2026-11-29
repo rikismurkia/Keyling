@@ -431,3 +431,7 @@ button, input, select { font: inherit; color: inherit; }
 .kl-placement-row span.is-wrong { background: var(--accent-soft); }
 .kl-meter { height: 8px; border-radius: 99px; background: var(--paper-2); overflow: hidden; margin: 8px 0 4px; }
 .kl-meter > div { height: 100%; background: var(--lilac); transition: width 0.2s ease; }
+
+/* ---------- stage 3 ---------- */
+.kl-caught { font-weight: 800; color: #5b4a86; background: #f3effa; padding: 8px 12px; border-radius: 10px; }
+.kl-mode-pick { margin: 2px 0 10px; }

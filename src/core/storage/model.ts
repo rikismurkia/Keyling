@@ -11,7 +11,7 @@ export interface Settings {
   exerciseLanguage: ExerciseLanguageId;
   layoutId: string;
   pace: Pace;
-  mode: Exclude<GameMode, "challenge">;
+  mode: GameMode;
   showKeyboard: boolean;
   showHands: boolean;
   sound: boolean;

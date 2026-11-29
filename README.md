@@ -30,6 +30,8 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 - Origami personažai su animacija (ėjimas, kvėpavimas, mirksėjimas, uodega), realistiška rankų schema po klaviatūra, kiekviena atkarpa nauja vietovė: pieva, ruduo, kopos, sniegas, pajūris, prieblanda.
 - Išdėstymai: US QWERTY ir lietuvių numerinis (Windows „Lithuanian“, Linux xkb `lt`).
 
+- 3 etapas: žodžių kelias (grupelės → pseudožodžiai pagal kalbos raidžių poras → vis daugiau tikrų LT/EN žodžių), skyryba žodžių gale, didžiosios raidės kaip atskirai mokomas „Shift“ žingsnis, trys režimai (mokymasis, ramus, iššūkis) su greitu pasirinkimu pradžios ekrane.
+
 ## Kur kas konfigūruojama
 
 | Ką keisti | Kur |
@@ -39,6 +41,7 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 | Monstro tempas | `src/core/game/monster.ts` |
 | Pagalbos mažinimo uždelsimai | `src/core/learning/assist.ts` |
 | Gebėjimų patikrinimo slenksčiai | `src/core/learning/placement.ts` (`PLACEMENT`) |
+| Kada prasideda pseudožodžiai ir tikri žodžiai, skyrybos ženklai | `src/core/exercise/generator.ts` (`PSEUDO_FROM`, `WORDS_FROM`, `PUNCTUATION`) |
 | Klaidų juostos talpa ir „atidirbimas“ | `src/core/game/mistakeMeter.ts` (`MISTAKE_METER`) |
 | Vietovės ir jų spalvos | `src/scene/Backdrop.tsx` (`BIOMES`, `STYLES`) |
 

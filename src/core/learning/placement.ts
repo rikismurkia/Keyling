@@ -1,4 +1,4 @@
-import type { Block } from "../exercise/generator";
+import { SHIFT_TOKEN, type Block } from "../exercise/generator";
 import type { Rng } from "../exercise/rng";
 import type { CharResolution } from "../game/typingRun";
 import { emptyKeyStat, recordResolution, type KeyStat } from "./keyStats";
@@ -33,7 +33,7 @@ export interface PlacementStep {
 export function buildPlacementSteps(order: readonly (readonly string[])[], rng: Rng): PlacementStep[] {
   const steps: PlacementStep[] = [];
   const passed: string[] = [];
-  for (const group of order.slice(0, PLACEMENT.maxSteps)) {
+  for (const group of order.filter((g) => !g.includes(SHIFT_TOKEN)).slice(0, PLACEMENT.maxSteps)) {
     const blocks: Block[] = [];
     const nNew = Math.round(PLACEMENT.perStep * (passed.length ? PLACEMENT.newShare : 1));
     const pool: string[] = [];

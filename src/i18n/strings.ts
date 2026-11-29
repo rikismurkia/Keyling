@@ -102,6 +102,11 @@ const lt = {
   modeLearningHint: "Monstras prisitaiko prie tavęs ir niekada neatima progreso.",
   modeCalm: "Ramus",
   modeCalmHint: "Be gaudynių: monstras tiesiog keliauja kartu.",
+  modeChallenge: "Iššūkis",
+  modeChallengeHint: "Monstras neprisitaiko: jei pagauna, atkarpa baigiasi. Progresas lieka.",
+  challengeCaught: "Monstras pagavo! Ši atkarpa baigta, bet viskas, ką surinkai, įskaičiuota.",
+  capitals: "Didžiosios raidės",
+  shiftIntroText: "Laikyk Shift KITOS rankos mažuoju pirštu ir spausk raidę: raidei kairėje laikyk dešinįjį Shift, raidei dešinėje kairįjį.",
   showKeyboard: "Rodyti virtualią klaviatūrą",
   showHands: "Rodyti rankų schemą",
   sound: "Garsas",
@@ -254,6 +259,11 @@ const en: Record<StringKey, string> = {
   modeLearningHint: "The monster adapts to you and never takes progress away.",
   modeCalm: "Calm",
   modeCalmHint: "No chase: the monster just travels along.",
+  modeChallenge: "Challenge",
+  modeChallengeHint: "The monster does not adapt: if it catches you, the segment ends. Progress is kept.",
+  challengeCaught: "The monster caught you! This segment is over, but everything you typed counts.",
+  capitals: "Capital letters",
+  shiftIntroText: "Hold Shift with the little finger of the OTHER hand and press the letter: right Shift for letters on the left, left Shift for letters on the right.",
   showKeyboard: "Show virtual keyboard",
   showHands: "Show hand guide",
   sound: "Sound",
@@ -325,6 +335,7 @@ export function translator(lang: keyof typeof STRINGS): Translator {
 /** Display a typed character readably (space, quotes). */
 export function keyLabel(char: string, t: Translator): string {
   if (char === " ") return t("space");
+  if (char === "⇧") return t("capitals");
   return char.toUpperCase() === char.toLowerCase() ? char : char.toUpperCase();
 }
 

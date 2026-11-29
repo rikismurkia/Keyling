@@ -67,7 +67,7 @@ function readSettings(v: unknown, ui: "lt" | "en"): Settings {
     exerciseLanguage: oneOf(v.exerciseLanguage, ["lt", "en"] as const, d.exerciseLanguage),
     layoutId: oneOf(v.layoutId, layoutIds, d.layoutId),
     pace: oneOf(v.pace, ["calm", "steady", "swift"] as const, d.pace),
-    mode: oneOf(v.mode, ["learning", "calm"] as const, d.mode),
+    mode: oneOf(v.mode, ["learning", "calm", "challenge"] as const, d.mode),
     showKeyboard: bool(v.showKeyboard, d.showKeyboard),
     showHands: bool(v.showHands, d.showHands),
     sound: bool(v.sound, d.sound),

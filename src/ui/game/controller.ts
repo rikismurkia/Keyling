@@ -10,6 +10,7 @@ import { activeKeys, typicalCpm, type LayoutProgress } from "../../core/learning
 import { ActiveClock } from "../../core/game/clock";
 import { baseRateFor, MonsterPacer } from "../../core/game/monster";
 import { MistakeMeter } from "../../core/game/mistakeMeter";
+import { statKey } from "../../core/exercise/generator";
 import {
   applyRun,
   buildReport,
@@ -46,6 +47,8 @@ export interface SegmentInfo {
   /** Keys still holding back the next unlock (most urgent first). */
   blocking: KeyUnlockStatus[];
   next: string[] | null;
+  /** Challenge mode: the monster caught the player and ended this segment early. */
+  caught: boolean;
 }
 
 export interface GameView {
@@ -145,7 +148,7 @@ export class GameController {
 
   private assistNow(wrongStreak: number): Assist {
     const c = this.run.current?.char;
-    return assistFor(c ? this.progress.keys[c] : undefined, this.targetMs, wrongStreak);
+    return assistFor(c ? this.progress.keys[statKey(c)] : undefined, this.targetMs, wrongStreak);
   }
 
   private startSegment(newKeys: string[]) {
@@ -278,7 +281,8 @@ export class GameController {
     this.lastTick = perfNow;
     const ev = this.monster.update(dt);
     if (ev === "catch") {
-      if (this.monster.opts.mode === "learning") this.emit({ caughtAt: perfNow });
+      if (this.monster.opts.mode === "challenge") this.finishSegment(true);
+      else if (this.monster.opts.mode === "learning") this.emit({ caughtAt: perfNow });
     }
   }
 
@@ -303,7 +307,7 @@ export class GameController {
 
   /* ---------------- segments & session ---------------- */
 
-  private finishSegment() {
+  private finishSegment(caught = false) {
     this.clock.stop();
     const out = completeSegment(this.progress, this.run, this.order, this.targetMs, Date.now());
     this.progress = out.progress;
@@ -322,6 +326,7 @@ export class GameController {
         cpm: out.cpm,
         unlockedNow: out.unlockedNow,
         blockingKey: out.blockingKey,
+        caught,
         ...(() => {
           const u = unlockProgress(this.progress, this.order, this.targetMs);
           return { blocking: u.blocking.slice(0, 2), next: u.next };

@@ -113,3 +113,21 @@ test("the mistake bar fills with wrong keys, then the monster catches up", async
   await typeCorrect(page, 1);
   await expect(bar).toHaveAttribute("aria-valuenow", "0");
 });
+
+test("challenge mode: when the monster catches you the segment ends, progress is kept", async ({ page }) => {
+  await onboard(page);
+  await typeCorrect(page, 4);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Baigti sesiją" }).click();
+  await page.getByRole("button", { name: "Į pradžią" }).click();
+  await page.getByRole("button", { name: "Iššūkis" }).click();
+  await expect(page.getByRole("button", { name: "Iššūkis" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("continue").click();
+  await page.getByTestId("play-area").waitFor();
+  await typeCorrect(page, 3);
+  // A full mistake bar lets the monster jump right behind the player.
+  for (let i = 0; i < 10; i++) await page.keyboard.press("KeyQ");
+  await expect(page.getByTestId("challenge-caught")).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("keyling:save")!));
+  expect(saved.profiles[0].settings.mode).toBe("challenge");
+});

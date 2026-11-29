@@ -7,7 +7,16 @@ describe("layouts", () => {
       const codes = layout.keys.map((k) => k.code);
       expect(new Set(codes).size).toBe(codes.length);
       const chars = layoutChars(layout);
-      for (const group of layout.learningOrder) for (const c of group) expect(chars.has(c), `${layout.id}: ${c}`).toBe(true);
+      // "⇧" is the capitals token: it needs a Shift key and an upper case for every letter.
+      for (const group of layout.learningOrder)
+        for (const c of group) {
+          if (c === "⇧") {
+            expect(layout.keys.some((k) => k.code === "ShiftLeft")).toBe(true);
+            continue;
+          }
+          expect(chars.has(c), `${layout.id}: ${c}`).toBe(true);
+          if (c.toUpperCase() !== c) expect(chars.has(c.toUpperCase()), `${layout.id}: ${c.toUpperCase()}`).toBe(true);
+        }
       const order = layout.learningOrder.flat();
       expect(new Set(order).size).toBe(order.length);
     }
