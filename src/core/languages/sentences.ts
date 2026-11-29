@@ -1,7 +1,7 @@
 /**
  * Short original sentences for the sentence mode. Rules for this list:
- * friendly for children and adults, 15–60 characters, only letters, spaces
- * and the marks , . ? (so every sentence can be typed on both layouts).
+ * friendly for children and adults, 15–60 characters, only letters, digits,
+ * spaces and the marks , . ? (so every sentence can be typed on both layouts).
  * Many use few different letters, so the mode opens early on the journey.
  */
 export const SENTENCES_LT: readonly string[] = [
@@ -67,6 +67,13 @@ export const SENTENCES_LT: readonly string[] = [
   "Traukinys išvyksta lygiai aštuntą.",
   "Rudenį lapai tampa geltoni ir raudoni.",
   "Vėjas neša popierinį aitvarą.",
+  "Savaitė turi 7 dienas.",
+  "Metuose yra 12 mėnesių.",
+  "Pamoka prasideda 8 valandą.",
+  "Turiu 3 obuolius ir 5 kriaušes.",
+  "Mūsų klasėje mokosi 24 vaikai.",
+  "Autobusas numeris 26 atvyksta 9 valandą.",
+  "Kalnas yra 1090 metrų aukščio.",
 ];
 
 export const SENTENCES_EN: readonly string[] = [
@@ -120,4 +127,10 @@ export const SENTENCES_EN: readonly string[] = [
   "We planted beans and peas in spring.",
   "Zebras and quails mix in the puzzle box.",
   "Pack my box with five dozen quiet jugs.",
+  "A week has 7 days.",
+  "There are 12 months in a year.",
+  "The bus leaves at 8 in the morning.",
+  "I counted 15 ducks on the pond.",
+  "Room 304 is on floor 3.",
+  "She ran 10 laps in 26 minutes.",
 ];

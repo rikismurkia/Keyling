@@ -133,6 +133,19 @@ export const US_CHARS: CharMap = {
 };
 
 /**
+ * Digits come last, index fingers first and outwards (4 7, 5 6, 3 8, 2 9, 1 0),
+ * the same way the home row is taught. On layouts where digits sit on AltGr
+ * (Lithuanian numeric) the first number lesson also explains AltGr.
+ */
+export const NUMBER_ORDER: string[][] = [
+  ["4", "7"],
+  ["5", "6"],
+  ["3", "8"],
+  ["2", "9"],
+  ["1", "0"],
+];
+
+/**
  * Letter teaching order on QWERTY-position layouts: F, J and the space bar
  * together from the very first lesson (so chunks are separated by a real
  * space, as in BabyType), then the home row outwards and the reaches row by row.
@@ -155,4 +168,5 @@ export const QWERTY_LETTER_ORDER: string[][] = [
   [",", "."],
   ["x", "q"],
   ["z", "/"],
+  ...NUMBER_ORDER,
 ];

@@ -17,7 +17,7 @@ test("the home screen shows the journey: where you are and the next stop", async
   await expect(page.getByTestId("stop-1")).toHaveClass(/is-next/);
   await expect(page.getByTestId("stop-2")).toHaveClass(/is-locked/);
   // The map is a real list, readable without the picture.
-  await expect(page.getByRole("list", { name: "Kelionės žemėlapis" }).getByRole("listitem")).toHaveCount(20);
+  await expect(page.getByRole("list", { name: "Kelionės žemėlapis" }).getByRole("listitem")).toHaveCount(25);
   await expect(page.getByTestId("stop-0")).toContainText("Tu esi čia");
 });
 

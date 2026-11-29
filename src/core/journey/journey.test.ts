@@ -51,13 +51,15 @@ describe("journey map", () => {
     expect(buildJourney(usQwerty, order, { ...p, keys: partly }, target).stops[0]!.mastered).toBe(false);
   });
 
-  it("regions come in chapters: home row, reaches, Lithuanian letters, capitals", () => {
+  it("regions come in chapters: home row, reaches, Lithuanian letters, capitals, numbers", () => {
     const r = regionsFor(ltNumeric, teachingOrder(ltNumeric, lt));
     expect(r[0]).toBe("home");
     expect(r.slice(0, 5).every((x) => x === "home")).toBe(true);
     expect(r[5]).toBe("reach");
     expect(r).toContain("local");
-    expect(r[r.length - 1]).toBe("capitals");
+    expect(r).toContain("capitals");
+    expect(r[r.length - 1]).toBe("numbers");
+    expect(r.filter((x) => x === "numbers")).toHaveLength(5);
     // Chapters never come back once left (except the tail after capitals stays "capitals").
     const firstSeen = [...new Set(r)];
     const compact = r.filter((x, i) => i === 0 || x !== r[i - 1]);

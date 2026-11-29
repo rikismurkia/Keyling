@@ -34,7 +34,7 @@ describe("sentence mode", () => {
         expect(s.length, s).toBeLessThanOrEqual(60);
         expect(s[0], s).toBe(s[0]!.toUpperCase());
         expect(/[.?]$/.test(s), s).toBe(true);
-        expect(/^[\p{L} ,.?]+$/u.test(s), s).toBe(true);
+        expect(/^[\p{L}\d ,.?]+$/u.test(s), s).toBe(true);
       }
     }
   });

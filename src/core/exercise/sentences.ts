@@ -1,4 +1,4 @@
-import { PUNCTUATION, SHIFT_TOKEN, SPACE, statKey, type Block } from "./generator";
+import { isDigit, PUNCTUATION, SHIFT_TOKEN, SPACE, statKey, type Block } from "./generator";
 import { pickWeighted, type Rng } from "./rng";
 import type { KeyWeights } from "./weights";
 
@@ -25,6 +25,9 @@ export function adaptSentence(sentence: string, have: ReadonlySet<string>): stri
       const lower = c.toLowerCase();
       if (!have.has(lower)) return null;
       out += capitals ? c : lower;
+    } else if (isDigit(c)) {
+      if (!have.has(c)) return null;
+      out += c;
     } else if (c === "?") {
       // "?" is Shift + "/" on both supported layouts.
       if (capitals && have.has("/")) out += c;
