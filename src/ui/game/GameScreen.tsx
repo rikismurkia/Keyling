@@ -147,6 +147,8 @@ export function GameScreen({ profile, content = "keys", t, reducedMotion, onExit
     return () => cancelAnimationFrame(raf);
   }, [controller, reducedMotion, s.mode]);
 
+  // Words follow the look too: reassuring for the playful one, matter-of-fact for the minimal one.
+  const lookSuffix = s.look === "playful" ? "_playful" : s.look === "minimal" ? "_minimal" : "";
   const recentFeedback = view.feedback && performance.now() - view.feedback.at < 700 ? view.feedback : null;
   const playerMood: PlayerMood =
     view.caughtAt && performance.now() - view.caughtAt < 1200 ? "bumped" : recentFeedback?.kind === "wrong" ? "oops" : recentFeedback?.kind === "correct" ? "hop" : "idle";
@@ -253,7 +255,15 @@ export function GameScreen({ profile, content = "keys", t, reducedMotion, onExit
         onCompositionEnd={(e) => controller.composition(e.data)}
         {...inert}
       >
-        <div className="kl-scene" ref={sceneRef} style={sceneStyle(biome)} data-biome={biome}>
+        <div
+          className="kl-scene"
+          ref={sceneRef}
+          style={sceneStyle(biome)}
+          data-biome={biome}
+          data-testid="scene"
+          data-threat={monsterMood === "close" ? "close" : "far"}
+          data-caught={view.caughtAt && performance.now() - view.caughtAt < 700 ? "true" : undefined}
+        >
           <Backdrop key={biome} biome={biome} />
           {leavingBiome && <Backdrop key={`old-${leavingBiome}`} biome={leavingBiome} leaving />}
           <div className="kl-ground" />
@@ -297,7 +307,7 @@ export function GameScreen({ profile, content = "keys", t, reducedMotion, onExit
             <div className="kl-toast">{t("focusHint", { key: keyLabel(view.focus, t) })}</div>
           )}
           {view.caughtAt && performance.now() - view.caughtAt < 1800 && (
-            <div className="kl-toast kl-toast-soft">{view.meterFullAt === view.caughtAt ? t("meterFull") : t("caught")}</div>
+            <div className="kl-toast kl-toast-soft">{t(`${view.meterFullAt === view.caughtAt ? "meterFull" : "caught"}${lookSuffix}`)}</div>
           )}
         </div>
 
@@ -409,7 +419,7 @@ export function GameScreen({ profile, content = "keys", t, reducedMotion, onExit
         <Modal labelledBy="seg-title" light>
           <>
             <h2 id="seg-title">{t(content === "sentences" ? "sentencesOf" : "segmentOf", { n: view.segment.number })}</h2>
-            {view.segment.caught && <p className="kl-caught" data-testid="challenge-caught">{t("challengeCaught")}</p>}
+            {view.segment.caught && <p className="kl-caught" data-testid="challenge-caught">{t(`challengeCaught${lookSuffix}`)}</p>}
             {s.showRewards && view.segment.earned.length > 0 && <EarnedList earned={view.segment.earned} t={t} />}
             <div className="kl-stats-row">
               <div>

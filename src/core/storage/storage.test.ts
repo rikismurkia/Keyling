@@ -4,7 +4,7 @@ import { en } from "../languages/languages";
 import { ltNumeric, usQwerty } from "../layouts/layouts";
 import { newLayoutProgress } from "../learning/progress";
 import { emptyRewards } from "../rewards/rewards";
-import { defaultSettings, emptySave, type Profile, type SaveData } from "./model";
+import { audienceDefaults, defaultSettings, emptySave, type Profile, type SaveData } from "./model";
 import { exportSave, importSave, loadSave, parseSave, STORAGE_KEY, writeSave, type KeyValueStore } from "./storage";
 
 function memory(): KeyValueStore & { map: Map<string, string> } {
@@ -91,6 +91,21 @@ describe("storage", () => {
     };
     expect(loadSave(broken).profiles).toEqual([]);
     expect(writeSave(broken, emptySave())).toBe(false);
+  });
+});
+
+describe("look", () => {
+  it("old saves get the standard look, valid looks are kept, unknown ones fall back", () => {
+    const mk = (settings: object) => JSON.stringify({ version: 1, deviceUiLanguage: "lt", activeProfileId: "a", profiles: [{ id: "a", name: "A", settings }] });
+    expect(parseSave(mk({})).data.profiles[0]!.settings.look).toBe("bold");
+    expect(parseSave(mk({ look: "playful" })).data.profiles[0]!.settings.look).toBe("playful");
+    expect(parseSave(mk({ look: "scary" })).data.profiles[0]!.settings.look).toBe("bold");
+  });
+
+  it("each audience gets its own look", () => {
+    expect(audienceDefaults("child").look).toBe("playful");
+    expect(audienceDefaults("teen").look).toBe("bold");
+    expect(audienceDefaults("adult").look).toBe("minimal");
   });
 });
 

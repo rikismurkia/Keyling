@@ -25,7 +25,17 @@ export interface Settings {
   sessionMinutes: SessionMinutes;
   /** Bigger interface text (young readers, low vision). */
   largeText: boolean;
+  /** Visual style: theme, how the characters are drawn and how loud threat and defeat look. */
+  look: Look;
 }
+
+/**
+ * playful: bright and round, cute characters, a friendly monster, nothing startling.
+ * bold: the standard diorama with the most dramatic chase (pulse when close, shake when caught).
+ * minimal: quiet neutral theme, plain characters, threat and defeat shown only as information.
+ */
+export const LOOKS = ["playful", "bold", "minimal"] as const;
+export type Look = (typeof LOOKS)[number];
 
 export const SESSION_MINUTES = [3, 5, 10] as const;
 export type SessionMinutes = (typeof SESSION_MINUTES)[number];
@@ -33,10 +43,10 @@ export type SessionMinutes = (typeof SESSION_MINUTES)[number];
 /** Who is learning: only a shortcut for sensible starting settings. */
 export type Audience = "child" | "teen" | "adult";
 
-export function audienceDefaults(a: Audience): Pick<Settings, "pace" | "sessionMinutes" | "largeText"> {
-  if (a === "child") return { pace: "gentle", sessionMinutes: 3, largeText: true };
-  if (a === "teen") return { pace: "calm", sessionMinutes: 5, largeText: false };
-  return { pace: "steady", sessionMinutes: 5, largeText: false };
+export function audienceDefaults(a: Audience): Pick<Settings, "pace" | "sessionMinutes" | "largeText" | "look"> {
+  if (a === "child") return { pace: "gentle", sessionMinutes: 3, largeText: true, look: "playful" };
+  if (a === "teen") return { pace: "calm", sessionMinutes: 5, largeText: false, look: "bold" };
+  return { pace: "steady", sessionMinutes: 5, largeText: false, look: "minimal" };
 }
 
 export const AVATARS = ["fox", "owl", "frog", "cat", "bear", "bunny"] as const;
@@ -85,6 +95,7 @@ export function defaultSettings(ui: UiLanguage): Settings {
     showRewards: true,
     sessionMinutes: 5,
     largeText: false,
+    look: "bold",
   };
 }
 

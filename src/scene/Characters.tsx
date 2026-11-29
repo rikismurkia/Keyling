@@ -1,5 +1,25 @@
-import type { ReactNode } from "react";
-import type { Avatar } from "../core/storage/model";
+import { createContext, useContext, type ReactNode } from "react";
+import type { Avatar, Look } from "../core/storage/model";
+
+/**
+ * The visual style of the active profile. Characters read it from context so
+ * every screen draws them the same way without passing a prop around.
+ */
+export const LookContext = createContext<Look>("bold");
+
+/** Pull a paper colour towards a warm grey: the plain look for the minimal style. */
+function mute(hex: string, amount = 0.6): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1]!, 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const y = 0.3 * r + 0.59 * g + 0.11 * b;
+  const mix = (v: number, tint: number) => Math.round(v + (y * tint - v) * amount);
+  return `#${[mix(r, 1.02), mix(g, 1), mix(b, 0.97)].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("")}`;
+}
+function muteAll<T extends object>(p: T): T {
+  return Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === "string" ? mute(v) : v])) as T;
+}
 
 /**
  * Original origami characters drawn as inline SVG. Every shape is a flat
@@ -190,10 +210,12 @@ function Tail({ avatar, c }: { avatar: Avatar; c: Palette }): ReactNode {
   }
 }
 
-function Face({ avatar, c, mood }: { avatar: Avatar; c: Palette; mood: PlayerMood }) {
+function Face({ avatar, c, mood, look }: { avatar: Avatar; c: Palette; mood: PlayerMood; look: Look }) {
   const eyeY = avatar === "frog" ? 16 : 29;
   const eyeX = avatar === "frog" ? 13 : 9;
-  const sad = mood === "oops" || mood === "bumped";
+  // The playful look never shows a sad face: a slip is no reason to feel bad.
+  const sad = look !== "playful" && (mood === "oops" || mood === "bumped");
+  const eyeR = (avatar === "owl" ? 3.4 : 2.8) + (look === "playful" ? 0.9 : look === "minimal" ? -0.7 : 0);
   return (
     <g className="kl-p-face">
       {avatar === "fox" && <Pair p={[27, 34, 40, 34, 40, 47]} l={c.belly} r="#f1e2d0" />}
@@ -210,10 +232,14 @@ function Face({ avatar, c, mood }: { avatar: Avatar; c: Palette; mood: PlayerMoo
         </g>
       )}
       <g className="kl-p-eyes">
-        <circle className="kl-p-eye" cx={40 - eyeX} cy={eyeY} r={avatar === "owl" ? 3.4 : 2.8} fill="#2f3a45" />
-        <circle className="kl-p-eye" cx={40 + eyeX} cy={eyeY} r={avatar === "owl" ? 3.4 : 2.8} fill="#2f3a45" />
-        <circle cx={40 - eyeX + 1} cy={eyeY - 1} r="0.9" fill="#fff" />
-        <circle cx={40 + eyeX + 1} cy={eyeY - 1} r="0.9" fill="#fff" />
+        <circle className="kl-p-eye" cx={40 - eyeX} cy={eyeY} r={eyeR} fill="#2f3a45" />
+        <circle className="kl-p-eye" cx={40 + eyeX} cy={eyeY} r={eyeR} fill="#2f3a45" />
+        {look !== "minimal" && (
+          <>
+            <circle cx={40 - eyeX + 1} cy={eyeY - 1} r={look === "playful" ? 1.3 : 0.9} fill="#fff" />
+            <circle cx={40 + eyeX + 1} cy={eyeY - 1} r={look === "playful" ? 1.3 : 0.9} fill="#fff" />
+          </>
+        )}
       </g>
       {/* nose and mouth */}
       {avatar !== "owl" && avatar !== "frog" && <polygon points={pts(38, 38, 42, 38, 40, 40.5)} fill="#2f3a45" />}
@@ -222,7 +248,14 @@ function Face({ avatar, c, mood }: { avatar: Avatar; c: Palette; mood: PlayerMoo
       ) : avatar !== "owl" ? (
         <path d={sad ? "M37 44 Q40 42 43 44" : "M36.5 42 Q38.2 44 40 42 Q41.8 44 43.5 42"} fill="none" stroke="#2f3a45" strokeWidth="1.3" strokeLinecap="round" />
       ) : null}
-      <Pair p={[22, 37, 27, 36, 26, 39]} l="rgba(232,120,110,.45)" r="rgba(232,120,110,.45)" />
+      {look === "playful" ? (
+        <>
+          <circle cx="24.5" cy="38" r="3.2" fill="rgba(238,120,120,.5)" />
+          <circle cx="55.5" cy="38" r="3.2" fill="rgba(238,120,120,.5)" />
+        </>
+      ) : look === "bold" ? (
+        <Pair p={[22, 37, 27, 36, 26, 39]} l="rgba(232,120,110,.45)" r="rgba(232,120,110,.45)" />
+      ) : null}
     </g>
   );
 }
@@ -232,11 +265,13 @@ export type PlayerMood = "idle" | "hop" | "oops" | "bumped";
 export function PlayerCharacter({ avatar, mood, size = 80, hat = null, palette = null }: {
   avatar: Avatar; mood: PlayerMood; size?: number; hat?: string | null; palette?: string | null;
 }) {
+  const look = useContext(LookContext);
   const variant = palette ? PALETTE_VARIANTS[palette] : undefined;
-  const c = variant ? { ...PALETTES[avatar], ...variant } : PALETTES[avatar];
+  const full = variant ? { ...PALETTES[avatar], ...variant } : PALETTES[avatar];
+  const c = look === "minimal" ? muteAll(full) : full;
   const wide = avatar === "frog" ? 3 : 0;
   return (
-    <svg className={`kl-player kl-p-${avatar} mood-${mood}`} viewBox="0 -10 80 102" width={size} height={size * 1.275} aria-hidden="true">
+    <svg className={`kl-player kl-p-${avatar} mood-${mood} look-${look}`} data-look={look} viewBox="0 -10 80 102" width={size} height={size * 1.275} aria-hidden="true">
       <ellipse className="kl-shadow" cx="40" cy="89" rx="20" ry="3.5" fill="rgba(60,50,40,.18)" />
       <g className="kl-p-rig">
         <Tail avatar={avatar} c={c} />
@@ -262,13 +297,14 @@ export function PlayerCharacter({ avatar, mood, size = 80, hat = null, palette =
             <polygon points={pts(19, 66, 24, 68, 21, 69)} fill={c.dark} />
           </g>
         </g>
-        <g className="kl-p-head">
+        {/* Playful: a bigger head reads as younger and cuter. */}
+        <g className="kl-p-head" transform={look === "playful" ? "translate(40 47) scale(1.14) translate(-40 -47)" : undefined}>
           <Ears avatar={avatar} c={c} />
           {/* faceted head: light upper-left, dark lower-right */}
           <Pair p={[40, 12, 20 - wide, 22, 40, 31]} l={c.light} r={c.mid} />
           <Pair p={[20 - wide, 22, 18 - wide, 36, 40, 31]} l={c.mid} r={c.dark} />
           <Pair p={[18 - wide, 36, 40, 47, 40, 31]} l={c.light} r={c.mid} />
-          <Face avatar={avatar} c={c} mood={mood} />
+          <Face avatar={avatar} c={c} mood={mood} look={look} />
           {hat && hat !== "scarf" && <Hat id={hat} avatar={avatar} />}
         </g>
         {hat === "scarf" && <Hat id={hat} avatar={avatar} />}
@@ -287,33 +323,67 @@ const MONSTER_PALETTES = {
 export type MonsterVariant = keyof typeof MONSTER_PALETTES;
 
 export function Monster({ mood, size = 120, variant = "lilac" }: { mood: MonsterMood; size?: number; variant?: string | null }) {
-  const pal = MONSTER_PALETTES[(variant ?? "lilac") as MonsterVariant] ?? MONSTER_PALETTES.lilac;
-  const wide = mood === "close" || mood === "bump";
+  const look = useContext(LookContext);
+  const base = MONSTER_PALETTES[(variant ?? "lilac") as MonsterVariant] ?? MONSTER_PALETTES.lilac;
+  const pal = look === "minimal" ? muteAll({ ...base }) : base;
+  // Only the bold look opens the jaws when the monster is close.
+  const wide = look === "bold" && (mood === "close" || mood === "bump");
+  const eyeR = look === "minimal" ? 6 : 9;
   return (
-    <svg className={`kl-monster mood-${mood}`} viewBox="0 0 130 120" width={size} height={size * 0.92} aria-hidden="true">
+    <svg className={`kl-monster mood-${mood} look-${look}`} data-look={look} viewBox="0 0 130 120" width={size} height={size * 0.92} aria-hidden="true">
       <ellipse cx="65" cy="114" rx="40" ry="5" fill="rgba(60,50,40,.18)" className="kl-shadow" />
       <g className="kl-m-feet">
         <path className="kl-mfoot kl-mfoot-l" d="M38 100 L52 100 L48 114 L32 114 Z" fill={pal.d} />
         <path className="kl-mfoot kl-mfoot-r" d="M78 100 L92 100 L98 114 L84 114 Z" fill={pal.e} />
       </g>
       <g className="kl-monster-body">
-        {/* arms with paper claws */}
-        <g className="kl-m-arm kl-m-arm-l">
-          <polygon points={pts(26, 52, 8, 70, 13, 77, 28, 66)} fill={pal.d} />
-          <polygon points={pts(8, 70, 3, 72, 8, 74)} fill="#fffaf2" />
-          <polygon points={pts(10, 74, 6, 79, 12, 77)} fill="#fffaf2" />
-        </g>
-        <g className="kl-m-arm kl-m-arm-r">
-          <polygon points={pts(104, 52, 122, 70, 117, 77, 102, 66)} fill={pal.e} />
-          <polygon points={pts(122, 70, 127, 72, 122, 74)} fill="#fffaf2" />
-          <polygon points={pts(120, 74, 124, 79, 118, 77)} fill="#fffaf2" />
-        </g>
-        {/* horns */}
-        <g className="kl-m-horns">
-          <path d="M38 30 L30 4 L50 24 Z" fill={pal.d} />
-          <path d="M38 30 L30 4 L42 26 Z" fill={pal.c} opacity=".5" />
-          <path d="M92 30 L100 4 L80 24 Z" fill={pal.e} />
-        </g>
+        {/* arms: paper claws only in the bold look, round mittens when playful, none when minimal */}
+        {look !== "minimal" && (
+          <>
+            <g className="kl-m-arm kl-m-arm-l">
+              <polygon points={pts(26, 52, 8, 70, 13, 77, 28, 66)} fill={pal.d} />
+              {look === "bold" ? (
+                <>
+                  <polygon points={pts(8, 70, 3, 72, 8, 74)} fill="#fffaf2" />
+                  <polygon points={pts(10, 74, 6, 79, 12, 77)} fill="#fffaf2" />
+                </>
+              ) : (
+                <circle cx="10" cy="74" r="6" fill={pal.c} />
+              )}
+            </g>
+            <g className="kl-m-arm kl-m-arm-r">
+              <polygon points={pts(104, 52, 122, 70, 117, 77, 102, 66)} fill={pal.e} />
+              {look === "bold" ? (
+                <>
+                  <polygon points={pts(122, 70, 127, 72, 122, 74)} fill="#fffaf2" />
+                  <polygon points={pts(120, 74, 124, 79, 118, 77)} fill="#fffaf2" />
+                </>
+              ) : (
+                <circle cx="120" cy="74" r="6" fill={pal.c} />
+              )}
+            </g>
+          </>
+        )}
+        {/* horns: sharp when bold, soft round ears when playful, small folds when minimal */}
+        {look === "playful" ? (
+          <g className="kl-m-horns">
+            <circle cx="36" cy="22" r="11" fill={pal.d} />
+            <circle cx="36" cy="22" r="5.5" fill={pal.c} />
+            <circle cx="94" cy="22" r="11" fill={pal.e} />
+            <circle cx="94" cy="22" r="5.5" fill={pal.c} />
+          </g>
+        ) : look === "minimal" ? (
+          <g className="kl-m-horns">
+            <path d="M40 30 L36 16 L50 25 Z" fill={pal.d} />
+            <path d="M90 30 L94 16 L80 25 Z" fill={pal.e} />
+          </g>
+        ) : (
+          <g className="kl-m-horns">
+            <path d="M38 30 L30 4 L50 24 Z" fill={pal.d} />
+            <path d="M38 30 L30 4 L42 26 Z" fill={pal.c} opacity=".5" />
+            <path d="M92 30 L100 4 L80 24 Z" fill={pal.e} />
+          </g>
+        )}
         {/* faceted origami body */}
         <path d="M65 18 L104 34 L114 76 L65 106 Z" fill={pal.b} />
         <path d="M65 18 L26 34 L16 76 L65 106 Z" fill={pal.a} />
@@ -324,11 +394,17 @@ export function Monster({ mood, size = 120, variant = "lilac" }: { mood: Monster
         <path d="M26 34 L16 76 L34 62 Z" fill="#fff" opacity=".12" />
         {/* eyes */}
         <g className="kl-monster-eyes">
-          <ellipse cx="50" cy="56" rx={wide ? 10 : 9} ry={wide ? 11 : 9} fill="#fffaf2" />
-          <ellipse cx="80" cy="56" rx={wide ? 10 : 9} ry={wide ? 11 : 9} fill="#fffaf2" />
+          <ellipse cx="50" cy="56" rx={wide ? 10 : eyeR} ry={wide ? 11 : eyeR} fill="#fffaf2" />
+          <ellipse cx="80" cy="56" rx={wide ? 10 : eyeR} ry={wide ? 11 : eyeR} fill="#fffaf2" />
           <g className="kl-m-pupils">
-            <circle cx={mood === "tired" ? 50 : 52} cy={mood === "tired" ? 59 : 57} r="4.2" fill="#2f3a45" />
-            <circle cx={mood === "tired" ? 80 : 82} cy={mood === "tired" ? 59 : 57} r="4.2" fill="#2f3a45" />
+            <circle cx={mood === "tired" ? 50 : 52} cy={mood === "tired" ? 59 : 57} r={look === "playful" ? 5 : look === "minimal" ? 3 : 4.2} fill="#2f3a45" />
+            <circle cx={mood === "tired" ? 80 : 82} cy={mood === "tired" ? 59 : 57} r={look === "playful" ? 5 : look === "minimal" ? 3 : 4.2} fill="#2f3a45" />
+            {look === "playful" && (
+              <>
+                <circle cx="54" cy="55" r="1.6" fill="#fff" />
+                <circle cx="84" cy="55" r="1.6" fill="#fff" />
+              </>
+            )}
           </g>
           {mood === "tired" && (
             <>
@@ -341,15 +417,23 @@ export function Monster({ mood, size = 120, variant = "lilac" }: { mood: Monster
             <rect x="69" y="44" width="22" height="24" fill={pal.b} />
           </g>
         </g>
-        {/* friendly zigzag mouth */}
-        <path
+        {look === "playful" && (
+          <>
+            <circle cx="36" cy="70" r="5" fill="rgba(240,130,130,.45)" />
+            <circle cx="94" cy="70" r="5" fill="rgba(240,130,130,.45)" />
+            <path className="kl-m-mouth" d="M53 78 Q65 90 77 78" fill="none" stroke="#fffaf2" strokeWidth="3" strokeLinecap="round" />
+          </>
+        )}
+        {look === "minimal" && <path className="kl-m-mouth" d="M55 82 L75 82" fill="none" stroke="#fffaf2" strokeWidth="2.5" strokeLinecap="round" />}
+        {/* zigzag mouth with teeth */}
+        {look === "bold" && <path
           className="kl-m-mouth"
           d={wide ? "M48 78 L54 86 L60 78 L66 86 L72 78 L78 86 L84 78 Q66 96 48 78 Z" : "M50 80 L56 85 L62 80 L68 85 L74 80 L80 85"}
           fill={wide ? "#5b3f6e" : "none"}
           stroke="#fffaf2"
           strokeWidth="2.5"
           strokeLinejoin="round"
-        />
+        />}
       </g>
     </svg>
   );

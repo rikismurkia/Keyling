@@ -14,6 +14,8 @@ import { SpeedTestScreen } from "./screens/SpeedTestScreen";
 import { StatsScreen } from "./screens/StatsScreen";
 import { LeaderboardScreen } from "./screens/LeaderboardScreen";
 import { activeProfile, updateProfile, useSave, useSaveOk } from "./store";
+import { LookContext } from "../scene/Characters";
+import type { Look } from "../core/storage/model";
 
 type Screen = "home" | "game" | "results" | "settings" | "newProfile" | "wardrobe" | "speedTest" | "stats" | "leaderboard";
 
@@ -53,6 +55,8 @@ export function App() {
 }
 
 function Screens() {
+  // While a profile is being created the page already wears the look being chosen.
+  const [previewLook, setPreviewLook] = useState<Look | null>(null);
   const save = useSave();
   const profile = activeProfile(save);
   const [screen, setScreen] = useState<Screen>("home");
@@ -72,12 +76,15 @@ function Screens() {
   const reducedMotion = pref === "on" || (pref === "system" && systemReduced);
 
   const largeText = profile?.settings.largeText ?? false;
+  const onboarding = !profile || screen === "newProfile";
+  const look = (onboarding ? previewLook : null) ?? profile?.settings.look ?? "bold";
 
   useEffect(() => {
     document.documentElement.lang = ui;
     document.documentElement.dataset.motion = reducedMotion ? "reduced" : "full";
     document.documentElement.dataset.text = largeText ? "large" : "normal";
-  }, [ui, reducedMotion, largeText]);
+    document.documentElement.dataset.look = look;
+  }, [ui, reducedMotion, largeText, look]);
 
   // The tab title follows the screen, so screen readers and the history say where you are.
   const titleKey = !profile || screen === "newProfile" ? null : SCREEN_TITLE[screen];
@@ -99,8 +106,11 @@ function Screens() {
     setScreen("results");
   }, []);
 
+  return <LookContext.Provider value={look}>{body()}</LookContext.Provider>;
+
+  function body() {
   if (!profile || screen === "newProfile") {
-    return <Onboarding onCancel={profile ? () => setScreen("home") : undefined} key={save.profiles.length} />;
+    return <Onboarding onLook={setPreviewLook} onCancel={profile ? () => setScreen("home") : undefined} key={save.profiles.length} />;
   }
 
   if (!profile.introDone) {
@@ -160,4 +170,5 @@ function Screens() {
         />
       );
   }
+}
 }
