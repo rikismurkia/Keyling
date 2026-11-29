@@ -59,6 +59,13 @@ export function createProfile(name: string, avatar: Avatar, settings: Settings, 
   return profile;
 }
 
+/** Removes a profile and all its progress; another profile becomes active (or none, which opens onboarding). */
+export function deleteProfile(id: string): void {
+  const profiles = state.profiles.filter((p) => p.id !== id);
+  const activeProfileId = state.activeProfileId === id ? (profiles[0]?.id ?? null) : state.activeProfileId;
+  setState({ ...state, profiles, activeProfileId });
+}
+
 export function setDeviceLanguage(ui: UiLanguage): void {
   setState({ ...state, deviceUiLanguage: ui });
 }

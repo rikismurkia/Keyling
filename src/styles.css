@@ -538,3 +538,9 @@ button, input, select { font: inherit; color: inherit; }
 .kl-board-wpm strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .kl-board-acc { color: var(--ink-soft); font-weight: 700; text-align: right; }
 @media (max-width: 560px) { .kl-board li { grid-template-columns: 32px 1fr auto; } .kl-board-avatar, .kl-board-acc { display: none; } }
+
+/* ---------- profile management ---------- */
+.kl-btn-danger { color: #a33a26; border-color: #e7b9ad; }
+.kl-btn-danger:hover { background: #fbe7e2; }
+.kl-confirm { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: #fff1ed; border: 2px solid #f0c4b8; }
+.kl-confirm p { margin: 0 0 6px; font-weight: 700; }
