@@ -173,6 +173,8 @@ export function GameScreen({ profile, content = "keys", t, reducedMotion, onExit
     // Give the keys back to the game: otherwise the next space would press this button again.
     areaRef.current?.focus({ preventScroll: true });
   };
+  // New keys that sit on the AltGr level (digits on the Lithuanian numeric layout).
+  const introAltGr = view.newKeys.some((c) => findStroke(controller.layout, c)?.level.startsWith("altgr"));
   const modalOpen = view.phase === "paused" || view.phase === "intro" || view.phase === "interlude";
   const inert = modalOpen ? ({ inert: "" } as object) : {};
 
@@ -384,10 +386,14 @@ export function GameScreen({ profile, content = "keys", t, reducedMotion, onExit
                 </p>
               ) : null;
             })}
+            {introAltGr && <p className="kl-altgr-note" data-testid="altgr-note">{t("altGrIntroText")}</p>}
             <VirtualKeyboard
               layout={controller.layout}
               targetCode={view.newKeys[0] === SHIFT_TOKEN ? "ShiftLeft" : (findStroke(controller.layout, view.newKeys[0] ?? "")?.key.code ?? null)}
-              modifierCodes={view.newKeys[0] === SHIFT_TOKEN ? ["ShiftRight"] : view.newKeys.slice(1).map((c) => findStroke(controller.layout, c)?.key.code ?? "")}
+              modifierCodes={[
+                ...(view.newKeys[0] === SHIFT_TOKEN ? ["ShiftRight"] : view.newKeys.slice(1).map((c) => findStroke(controller.layout, c)?.key.code ?? "")),
+                ...(introAltGr ? ["AltRight"] : []),
+              ]}
               unlocked={view.unlockedSet}
             />
             <div className="kl-card-actions">

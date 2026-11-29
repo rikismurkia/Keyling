@@ -290,6 +290,8 @@ const lt = {
   sentences: "Sakiniai",
   sentencesOf: "Sakiniai, {n} dalis",
   sentencesLocked: "Sakiniai atsirakins, kai išmoksi daugiau raidžių.",
+  // numbers
+  altGrIntroText: "Šiame išdėstyme skaičiai renkami su AltGr: laikyk AltGr (dešinėje nuo tarpo) dešinės rankos nykščiu ir spausk klavišą skaičių eilėje. Paleidus AltGr vėl rašomos raidės.",
   // avatars
   avatar_fox: "Lapė",
   avatar_owl: "Pelėda",
@@ -576,6 +578,7 @@ const en: Record<StringKey, string> = {
   sentences: "Sentences",
   sentencesOf: "Sentences, part {n}",
   sentencesLocked: "Sentences open once you have learned more letters.",
+  altGrIntroText: "On this layout digits are typed with AltGr: hold AltGr (right of the space bar) with your right thumb and press the key on the number row. Release AltGr to type letters again.",
   avatar_fox: "Fox",
   avatar_owl: "Owl",
   avatar_frog: "Frog",

@@ -23,9 +23,9 @@ Gyvas dokumentas. Atnaujinamas kiekviename etape. Paskutinis atnaujinimas: 2026-
 
 ### Atimti arba atidėti iš v1
 
-1. **Kelionės žemėlapis** → v1.1. V1 užtenka diskretiškos etapų juostos pagrindiniame ekrane.
-2. **Sakinių režimas** → po v1. V1 eiga: simboliai → kombinacijos → pseudožodžiai → tikri žodžiai.
-3. **Skaičiai LT numeriniame išdėstyme** → vėlesnis etapas. Šiame išdėstyme skaičiai renkami per AltGr, todėl reikia atskiros AltGr pamokos. Raidės ir pagrindinė skyryba v1 veiks pilnai.
+1. **Kelionės žemėlapis** → padaryta po v1 (6 etapas).
+2. **Sakinių režimas** → padaryta po v1 (6 etapas).
+3. **Skaičiai LT numeriniame išdėstyme** → padaryta po v1 (6 etapas), su AltGr paaiškinimu pirmoje skaičių pamokoje.
 4. **Monstro išvaizdos variantai** → v1 tik 2–3 spalvų variantai, ne atskiri personažai.
 5. **„Dead key“ ir IME** → v1 tik korektiškai ignoruojame kompozicijas (nelaikome klaida), mokymo nežadame.
 
@@ -87,6 +87,7 @@ Kiekvienas etapas yra atskiras PR su veikiančia versija.
 4. **Motyvacija.** *(PR #6)* 11 pasiekimų (pirmoji atkarpa, naujas klavišas, 100/1000/5000 teisingų simbolių, atraminė eilė, ≥ 95 % tikslumas, atkarpa be klaidų, 3 sesijos, iššūkis nepagautam, didžiosios raidės). Kiekvienas atrakina kosmetinį daiktą: 6 aksesuarai, 3 personažo spalvos, 2 monstro spalvos. Pasiekimai rodomi tarp atkarpų ir rezultatuose, daiktai užsidedami Spintoje (užrakinti rodo, kaip juos gauti). Nustatymas „Rodyti pasiekimus ir apdovanojimus“ viską paslepia, pasiekimai toliau skaičiuojami. Fonai atidėti, nes vietovės jau keičiasi kiekvieną atkarpą. Taisyklės: `src/core/rewards/rewards.ts`.
 4b. **Statistika, greičio testas ir rekordai (pagal 10fastfingers).** *(PR #7)* 1 minutės testas iš 200 dažniausių žodžių (tarpas patvirtina žodį, Backspace taiso; WPM = teisingi paspaudimai / 5 per minutę), rezultatas su paspaudimais, tikslumu, teisingais ir klaidingais žodžiais, asmeniniu rekordu. Statistikos ekranas: rekordai ir dienų serija, greičio ir tikslumo grafikai pagal dienas, testų grafikas, klavišų tikslumo žemėlapis, silpniausi klavišai, sesijų ir testų istorija. Rekordų lentelė tarp šio įrenginio profilių pagal kalbą. Pasaulinei lentelei reikėtų serverio, todėl ji atidėta.
 5. **Statistika ir šlifavimas.** *(PR #8, likusi dalis)* Klavišų žemėlapis ir sesijų istorija padaryti 4b etape; garsai, reduced motion, eksportas/importas jau buvo. PR #8: PWA (manifestas, ikonos, service worker, kuris po pirmo apsilankymo leidžia žaisti be interneto ir atsinaujina kitą kartą) ir profilių valdymas nustatymuose (vardas, avataras, trynimas su patvirtinimu).
+6. **Auditas ir atidėtos funkcijos.** Audito pataisymai *(PR #9)*: amžiaus grupės pasirinkimas pradžioje (vaikas, paauglys, suaugęs) nustato tempą, sesijos trukmę ir teksto dydį; ramiausias tempas „gentle“; didelio teksto režimas; kontrastas pagal WCAG AA; dialogai su fokuso gaudymu ir apsauga nuo netyčinio paspaudimo; importo patvirtinimas; įspėjimas, kai nepavyksta išsaugoti. Kelionės žemėlapis: vingiuotas takas su stotelėmis kiekvienai klavišų grupei ir regionais (namų eilė, tolimesni klavišai, lietuviškos raidės, didžiosios, skaičiai), `src/core/journey`. Sakinių režimas: tikri sakiniai iš jau išmoktų klavišų, parenkami pagal silpnus klavišus, atsirakina, kai tinka bent 6 sakiniai, `src/core/exercise/sentences.ts`. Skaičiai: penkios paskutinės grupės (4 7, 5 6, 3 8, 2 9, 1 0), skaičiai pratimuose rašomi atskirais skaičiais, ne žodžių viduje; LT numeriniame išdėstyme renkami su AltGr.
 
 ## 6. Patikrinimas
 

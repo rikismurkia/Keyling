@@ -33,6 +33,8 @@ export const SHIFT_TOKEN = "⇧";
 /** Characters that read as punctuation: placed at the end of a word, not inside it. */
 export const PUNCTUATION = new Set([",", ".", ";", ":", "!", "?", "/"]);
 
+export const isDigit = (c: string) => c.length === 1 && c >= "0" && c <= "9";
+
 /** Letters before pseudowords replace plain chunks. */
 const PSEUDO_FROM = 6;
 /** Letters before real words join in. */
@@ -74,8 +76,9 @@ function bigrams(words: readonly string[], active: ReadonlySet<string>): Bigrams
  * Progression: very small sets → single chars and pairs ("f j ff fj"), then
  * short chunks with hand alternation, then pseudowords that follow the
  * language's letter pairs, then a growing share of real words that fit the
- * unlocked set. In the word stage punctuation sits at the end of a word and,
- * once Shift is unlocked, some words start with a capital.
+ * unlocked set. In the word stage punctuation sits at the end of a word,
+ * once Shift is unlocked some words start with a capital, and once digits are
+ * unlocked some chunks are numbers.
  */
 export function generateBlocks(opts: GenerateOptions): Block[] {
   const { weights, rng } = opts;
@@ -84,10 +87,12 @@ export function generateBlocks(opts: GenerateOptions): Block[] {
   const weightOf = new Map(weights.chars.map((c, i) => [c, weights.weights[i]!]));
   const typable = weights.chars.filter((c) => c !== SPACE && c !== SHIFT_TOKEN);
   if (typable.length === 0) return [];
-  const letterCount = typable.filter((c) => !PUNCTUATION.has(c)).length;
+  const letterCount = typable.filter((c) => !PUNCTUATION.has(c) && !isDigit(c)).length;
   const wordStage = spaceActive && letterCount >= PSEUDO_FROM;
   // Early on punctuation keys (like ";" on the home row) are ordinary chunk keys.
-  const chunkKeys = wordStage ? typable.filter((c) => !PUNCTUATION.has(c)) : typable;
+  // Digits never go inside words: in the word stage they form numbers of their own.
+  const chunkKeys = wordStage ? typable.filter((c) => !PUNCTUATION.has(c) && !isDigit(c)) : typable;
+  const digits = wordStage ? typable.filter(isDigit) : [];
   const punct = wordStage ? typable.filter((c) => PUNCTUATION.has(c)) : [];
   const keyWeights = chunkKeys.map((c) => [c, weightOf.get(c) ?? 0] as const);
   const active = new Set(chunkKeys);
@@ -157,11 +162,28 @@ export function generateBlocks(opts: GenerateOptions): Block[] {
   const focusWords = weights.focus ? words.filter((w) => w.includes(weights.focus!)) : [];
   const punctTotal = punct.reduce((a, c) => a + (weightOf.get(c) ?? 0), 0);
   const shiftWeight = weightOf.get(SHIFT_TOKEN) ?? 0;
+  const digitTotal = digits.reduce((a, c) => a + (weightOf.get(c) ?? 0), 0);
+  // Numbers take a share that grows while the digits still need practice.
+  const numberShare = digits.length ? Math.min(0.45, 0.12 + digitTotal * 1.2) : 0;
+  /** A number of 1–4 digits, e.g. "7", "40", "2025", weighted towards weak digits. */
+  const number = (): string[] => {
+    const len = 1 + Math.floor(rng() * 4);
+    const out: string[] = [];
+    for (let i = 0; i < len; i++) {
+      let d = pickWeighted(rng, digits, digits.map((c) => weightOf.get(c) ?? 0.01));
+      // No three identical digits in a row.
+      if (out.length >= 2 && out[out.length - 1] === d && out[out.length - 2] === d) d = digits.find((x) => x !== d) ?? d;
+      out.push(d);
+    }
+    return out;
+  };
 
   while (typed < opts.length) {
     let chunk: string[];
     let fromWord = false;
-    if (words.length && rng() < wordShare) {
+    if (numberShare > 0 && rng() < numberShare) {
+      chunk = number();
+    } else if (words.length && rng() < wordShare) {
       const pool = focusWords.length && rng() < 0.6 ? focusWords : words;
       chunk = [...pool[Math.floor(rng() * pool.length)]!];
       fromWord = true;
