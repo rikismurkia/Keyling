@@ -2,6 +2,7 @@ import type { SessionSummary } from "../game/session";
 import type { GameMode } from "../game/monster";
 import type { Pace } from "../learning/config";
 import type { LayoutProgress } from "../learning/progress";
+import type { RewardState } from "../rewards/rewards";
 
 export type UiLanguage = "lt" | "en";
 export type ExerciseLanguageId = "lt" | "en";
@@ -17,6 +18,8 @@ export interface Settings {
   sound: boolean;
   /** "system" follows prefers-reduced-motion. */
   reducedMotion: "system" | "on" | "off";
+  /** Achievements and cosmetic items; can be turned off entirely. */
+  showRewards: boolean;
 }
 
 export const AVATARS = ["fox", "owl", "frog", "cat", "bear", "bunny"] as const;
@@ -35,6 +38,8 @@ export interface Profile {
   /** Learning progress per keyboard layout. Never shared between layouts. */
   progress: Record<string, LayoutProgress>;
   sessions: SessionSummary[];
+  /** Achievements earned and cosmetics worn. */
+  rewards: RewardState;
 }
 
 export interface SaveData {
@@ -58,6 +63,7 @@ export function defaultSettings(ui: UiLanguage): Settings {
     showHands: true,
     sound: true,
     reducedMotion: "system",
+    showRewards: true,
   };
 }
 

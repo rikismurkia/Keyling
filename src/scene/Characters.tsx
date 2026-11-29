@@ -25,6 +25,73 @@ const PALETTES: Record<Avatar, Palette> = {
   bunny: { light: "#f6dde7", mid: "#ebc4d3", dark: "#d6a5b9", belly: "#fff6f9" },
 };
 
+/** Colour variants unlocked as rewards; the belly keeps the avatar's own colour. */
+const PALETTE_VARIANTS: Record<string, Pick<Palette, "light" | "mid" | "dark">> = {
+  sunset: { light: "#f7b7a3", mid: "#ef9a8a", dark: "#d97b78" },
+  mint: { light: "#a8e0cf", mid: "#8ccdb9", dark: "#6fb39f" },
+  night: { light: "#aab4e6", mid: "#8e98d6", dark: "#707abd" },
+};
+
+/** Paper accessories worn on the head (or neck). Drawn in head coordinates so they move with it. */
+function Hat({ id, avatar }: { id: string; avatar: Avatar }) {
+  const eyeY = avatar === "frog" ? 16 : 29;
+  const eyeX = avatar === "frog" ? 13 : 9;
+  switch (id) {
+    case "leaf":
+      return (
+        <g className="kl-hat kl-hat-leaf">
+          <path d="M40 13 L41 7" stroke="#7a9a5a" strokeWidth="1.4" />
+          <polygon points={pts(41, 8, 47, 1, 53, 4, 46, 10)} fill="#8fc27a" />
+          <polygon points={pts(41, 8, 53, 4, 46, 10)} fill="#76ab63" />
+        </g>
+      );
+    case "bow":
+      return (
+        <g className="kl-hat kl-hat-bow">
+          <polygon points={pts(51, 16, 44, 11, 45, 21)} fill="#ef8fb0" />
+          <polygon points={pts(51, 16, 58, 11, 57, 21)} fill="#d9709a" />
+          <rect x="49" y="14" width="4" height="4" rx="1" fill="#c65c88" />
+        </g>
+      );
+    case "scarf":
+      return (
+        <g className="kl-hat kl-hat-scarf">
+          <polygon points={pts(23, 44, 57, 44, 55, 51, 25, 51)} fill="#e56f5b" />
+          <polygon points={pts(40, 44, 57, 44, 55, 51, 40, 51)} fill="#c95646" />
+          <polygon points={pts(47, 50, 54, 50, 52, 63, 46, 61)} fill="#e56f5b" />
+          <path d="M47 60 L52 61" stroke="#fffaf2" strokeWidth="1.2" />
+        </g>
+      );
+    case "glasses":
+      return (
+        <g className="kl-hat kl-hat-glasses" fill="rgba(255,255,255,.25)" stroke="#2f3a45" strokeWidth="1.3">
+          <circle cx={40 - eyeX} cy={eyeY} r="5" />
+          <circle cx={40 + eyeX} cy={eyeY} r="5" />
+          <path d={`M${45 - eyeX} ${eyeY} L${35 + eyeX} ${eyeY}`} fill="none" />
+        </g>
+      );
+    case "flower":
+      return (
+        <g className="kl-hat kl-hat-flower" transform="translate(25 15)">
+          {[0, 72, 144, 216, 288].map((a) => (
+            <polygon key={a} points={pts(0, 0, -2.6, -6, 2.6, -6)} fill="#f6c3d4" transform={`rotate(${a})`} />
+          ))}
+          <circle r="2.2" fill="#f6d77f" />
+        </g>
+      );
+    case "crown":
+      return (
+        <g className="kl-hat kl-hat-crown">
+          <polygon points={pts(29, 15, 29, 4, 34.5, 9, 40, 1, 45.5, 9, 51, 4, 51, 15)} fill="#f4cf6b" />
+          <polygon points={pts(40, 1, 45.5, 9, 51, 4, 51, 15, 40, 15)} fill="#e3b94e" />
+          <circle cx="40" cy="11" r="1.6" fill="#e9877a" />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
 const pts = (...p: number[]) => {
   const out: string[] = [];
   for (let i = 0; i < p.length; i += 2) out.push(`${p[i]},${p[i + 1]}`);
@@ -162,8 +229,11 @@ function Face({ avatar, c, mood }: { avatar: Avatar; c: Palette; mood: PlayerMoo
 
 export type PlayerMood = "idle" | "hop" | "oops" | "bumped";
 
-export function PlayerCharacter({ avatar, mood, size = 80 }: { avatar: Avatar; mood: PlayerMood; size?: number }) {
-  const c = PALETTES[avatar];
+export function PlayerCharacter({ avatar, mood, size = 80, hat = null, palette = null }: {
+  avatar: Avatar; mood: PlayerMood; size?: number; hat?: string | null; palette?: string | null;
+}) {
+  const variant = palette ? PALETTE_VARIANTS[palette] : undefined;
+  const c = variant ? { ...PALETTES[avatar], ...variant } : PALETTES[avatar];
   const wide = avatar === "frog" ? 3 : 0;
   return (
     <svg className={`kl-player kl-p-${avatar} mood-${mood}`} viewBox="0 -10 80 102" width={size} height={size * 1.275} aria-hidden="true">
@@ -199,7 +269,9 @@ export function PlayerCharacter({ avatar, mood, size = 80 }: { avatar: Avatar; m
           <Pair p={[20 - wide, 22, 18 - wide, 36, 40, 31]} l={c.mid} r={c.dark} />
           <Pair p={[18 - wide, 36, 40, 47, 40, 31]} l={c.light} r={c.mid} />
           <Face avatar={avatar} c={c} mood={mood} />
+          {hat && hat !== "scarf" && <Hat id={hat} avatar={avatar} />}
         </g>
+        {hat === "scarf" && <Hat id={hat} avatar={avatar} />}
       </g>
     </svg>
   );
@@ -207,11 +279,15 @@ export function PlayerCharacter({ avatar, mood, size = 80 }: { avatar: Avatar; m
 
 export type MonsterMood = "chasing" | "close" | "tired" | "bump" | "stroll";
 
-export function Monster({ mood, size = 120, variant = "lilac" }: { mood: MonsterMood; size?: number; variant?: "lilac" | "teal" }) {
-  const pal =
-    variant === "lilac"
-      ? { a: "#b9a7d9", b: "#a08dcb", c: "#cdbfe8", d: "#8e7abd", e: "#7a67a8" }
-      : { a: "#93c9c4", b: "#77b2ad", c: "#b2dcd7", d: "#5f9d97", e: "#4f8781" };
+const MONSTER_PALETTES = {
+  lilac: { a: "#b9a7d9", b: "#a08dcb", c: "#cdbfe8", d: "#8e7abd", e: "#7a67a8" },
+  teal: { a: "#93c9c4", b: "#77b2ad", c: "#b2dcd7", d: "#5f9d97", e: "#4f8781" },
+  peach: { a: "#f2b9a0", b: "#e59f86", c: "#f8d2c1", d: "#cf8169", e: "#b96c56" },
+} as const;
+export type MonsterVariant = keyof typeof MONSTER_PALETTES;
+
+export function Monster({ mood, size = 120, variant = "lilac" }: { mood: MonsterMood; size?: number; variant?: string | null }) {
+  const pal = MONSTER_PALETTES[(variant ?? "lilac") as MonsterVariant] ?? MONSTER_PALETTES.lilac;
   const wide = mood === "close" || mood === "bump";
   return (
     <svg className={`kl-monster mood-${mood}`} viewBox="0 0 130 120" width={size} height={size * 0.92} aria-hidden="true">

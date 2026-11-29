@@ -20,9 +20,11 @@ export function stageName(t: Translator, unlocked: string[], order: string[][]):
   return t("stageReach");
 }
 
-export function Home({ profile, t, onPlay, onSettings, onNewProfile }: {
-  profile: Profile; t: Translator; onPlay: () => void; onSettings: () => void; onNewProfile: () => void;
+export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe }: {
+  profile: Profile; t: Translator; onPlay: () => void; onSettings: () => void; onNewProfile: () => void; onWardrobe: () => void;
 }) {
+  const rewardsOn = profile.settings.showRewards;
+  const eq = rewardsOn ? profile.rewards.equipped : { hat: null, palette: null, monster: null };
   const save = useSave();
   const order = orderFor(profile.settings);
   const progress = progressFor(profile);
@@ -52,6 +54,11 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile }: {
               </select>
             </label>
           )}
+          {rewardsOn && (
+            <button className="kl-btn kl-btn-ghost" onClick={onWardrobe} data-testid="wardrobe">
+              {t("wardrobe")} <span className="kl-badge">{profile.rewards.earned.length}</span>
+            </button>
+          )}
           <button className="kl-btn kl-btn-ghost" onClick={onNewProfile}>{t("newProfile")}</button>
           <button className="kl-btn kl-btn-ghost" onClick={onSettings}>{t("settings")}</button>
         </nav>
@@ -59,8 +66,8 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile }: {
 
       <section className="kl-hero">
         <div className="kl-hero-art" aria-hidden="true">
-          <Monster mood="stroll" size={110} />
-          <PlayerCharacter avatar={profile.avatar} mood="idle" size={90} />
+          <Monster mood="stroll" size={110} variant={eq.monster} />
+          <PlayerCharacter avatar={profile.avatar} mood="idle" size={90} hat={eq.hat} palette={eq.palette} />
         </div>
         <div className="kl-hero-text">
           <p className="kl-muted">{profile.name}</p>

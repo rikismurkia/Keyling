@@ -2,6 +2,7 @@ import { LAYOUTS } from "../layouts/layouts";
 import { LEARNING_CONFIG } from "../learning/config";
 import type { KeyStat } from "../learning/keyStats";
 import type { LayoutProgress } from "../learning/progress";
+import { readRewards } from "../rewards/rewards";
 import { AVATARS, defaultSettings, emptySave, SAVE_VERSION, type Profile, type SaveData, type Settings } from "./model";
 
 export const STORAGE_KEY = "keyling:save";
@@ -72,6 +73,7 @@ function readSettings(v: unknown, ui: "lt" | "en"): Settings {
     showHands: bool(v.showHands, d.showHands),
     sound: bool(v.sound, d.sound),
     reducedMotion: oneOf(v.reducedMotion, ["system", "on", "off"] as const, d.reducedMotion),
+    showRewards: bool(v.showRewards, d.showRewards),
   };
 }
 
@@ -97,6 +99,7 @@ function readProfile(v: unknown, ui: "lt" | "en"): Profile | null {
     settings: readSettings(v.settings, ui),
     progress,
     sessions: sessions as unknown as Profile["sessions"],
+    rewards: readRewards(v.rewards),
   };
 }
 

@@ -39,7 +39,7 @@ export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: 
     setMessage(t("importDone"));
   };
 
-  const toggle = (key: "showKeyboard" | "showHands" | "sound") => (
+  const toggle = (key: "showKeyboard" | "showHands" | "sound" | "showRewards") => (
     <label className="kl-switch">
       <input type="checkbox" checked={settings[key]} onChange={(e) => apply({ ...settings, [key]: e.target.checked })} />
       <span>{t(key)}</span>
@@ -80,6 +80,7 @@ export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: 
           {toggle("showKeyboard")}
           {toggle("showHands")}
           {toggle("sound")}
+          {toggle("showRewards")}
         </fieldset>
         <fieldset className="kl-field">
           <legend>{t("reducedMotion")}</legend>
