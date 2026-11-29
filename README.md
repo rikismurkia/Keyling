@@ -32,6 +32,7 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 
 - 3 etapas: žodžių kelias (grupelės → pseudožodžiai pagal kalbos raidžių poras → vis daugiau tikrų LT/EN žodžių), skyryba žodžių gale, didžiosios raidės kaip atskirai mokomas „Shift“ žingsnis, trys režimai (mokymasis, ramus, iššūkis) su greitu pasirinkimu pradžios ekrane.
 - 4 etapas: pasiekimai ir kosmetiniai apdovanojimai (aksesuarai, personažo ir monstro spalvos), Spinta, galimybė viską išjungti nustatymuose.
+- 1 minutės greičio testas (WPM), statistika su grafikais ir klavišų žemėlapiu, sesijų istorija, rekordų lentelė tarp profilių.
 
 ## Kur kas konfigūruojama
 
@@ -39,6 +40,7 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 |---|---|
 | Mokymo slenksčiai, mišinys 50/30/20, tempai | `src/core/learning/config.ts` |
 | Pasiekimai, jų sąlygos ir daiktai | `src/core/rewards/rewards.ts` (`ACHIEVEMENTS`, `ITEMS`, `REWARD_RULES`) |
+| Greičio testo trukmė ir žodžių kiekis | `src/core/speedtest/speedTest.ts` (`TEST_SECONDS`, `TEST_TOP_WORDS`) |
 | Atkarpos ir sesijos trukmė | `src/core/game/session.ts` (`SEGMENT_SECONDS`, `SESSION_SECONDS`) |
 | Monstro tempas | `src/core/game/monster.ts` |
 | Pagalbos mažinimo uždelsimai | `src/core/learning/assist.ts` |

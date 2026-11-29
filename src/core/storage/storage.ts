@@ -3,6 +3,7 @@ import { LEARNING_CONFIG } from "../learning/config";
 import type { KeyStat } from "../learning/keyStats";
 import type { LayoutProgress } from "../learning/progress";
 import { readRewards } from "../rewards/rewards";
+import { readTests } from "../speedtest/speedTest";
 import { AVATARS, defaultSettings, emptySave, SAVE_VERSION, type Profile, type SaveData, type Settings } from "./model";
 
 export const STORAGE_KEY = "keyling:save";
@@ -100,6 +101,7 @@ function readProfile(v: unknown, ui: "lt" | "en"): Profile | null {
     progress,
     sessions: sessions as unknown as Profile["sessions"],
     rewards: readRewards(v.rewards),
+    speedTests: readTests(v.speedTests),
   };
 }
 

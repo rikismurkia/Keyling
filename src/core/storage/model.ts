@@ -3,6 +3,7 @@ import type { GameMode } from "../game/monster";
 import type { Pace } from "../learning/config";
 import type { LayoutProgress } from "../learning/progress";
 import type { RewardState } from "../rewards/rewards";
+import type { SpeedTestRecord } from "../speedtest/speedTest";
 
 export type UiLanguage = "lt" | "en";
 export type ExerciseLanguageId = "lt" | "en";
@@ -40,6 +41,8 @@ export interface Profile {
   sessions: SessionSummary[];
   /** Achievements earned and cosmetics worn. */
   rewards: RewardState;
+  /** One-minute speed tests, oldest first. */
+  speedTests: SpeedTestRecord[];
 }
 
 export interface SaveData {

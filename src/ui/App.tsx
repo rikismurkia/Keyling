@@ -10,9 +10,12 @@ import { Placement } from "./screens/Placement";
 import { Results } from "./screens/Results";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { Wardrobe } from "./screens/Wardrobe";
+import { SpeedTestScreen } from "./screens/SpeedTestScreen";
+import { StatsScreen } from "./screens/StatsScreen";
+import { LeaderboardScreen } from "./screens/LeaderboardScreen";
 import { activeProfile, updateProfile, useSave } from "./store";
 
-type Screen = "home" | "game" | "results" | "settings" | "newProfile" | "wardrobe";
+type Screen = "home" | "game" | "results" | "settings" | "newProfile" | "wardrobe" | "speedTest" | "stats" | "leaderboard";
 
 function usePrefersReducedMotion(): boolean {
   const query = "(prefers-reduced-motion: reduce)";
@@ -92,6 +95,12 @@ export function App() {
           }}
         />
       ) : null;
+    case "speedTest":
+      return <SpeedTestScreen key={profile.id} profile={profile} t={t} onDone={() => setScreen("home")} />;
+    case "stats":
+      return <StatsScreen profile={profile} t={t} onDone={() => setScreen("home")} />;
+    case "leaderboard":
+      return <LeaderboardScreen profile={profile} t={t} onDone={() => setScreen("home")} onTest={() => setScreen("speedTest")} />;
     case "wardrobe":
       return <Wardrobe profile={profile} t={t} onDone={() => setScreen("home")} />;
     case "settings":
@@ -107,6 +116,9 @@ export function App() {
           }}
           onSettings={() => setScreen("settings")}
           onWardrobe={() => setScreen("wardrobe")}
+          onSpeedTest={() => setScreen("speedTest")}
+          onStats={() => setScreen("stats")}
+          onLeaderboard={() => setScreen("leaderboard")}
           onNewProfile={() => setScreen("newProfile")}
         />
       );
