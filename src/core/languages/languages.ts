@@ -1,3 +1,5 @@
+import { SENTENCES_EN, SENTENCES_LT } from "./sentences";
+
 /**
  * Exercise languages: which letters the language needs and a small list of
  * common real words. Words are only used when every letter is unlocked.
@@ -8,10 +10,13 @@ export interface ExerciseLanguage {
   letters: readonly string[];
   /** Common words, lowercase, most frequent first. */
   words: readonly string[];
+  /** Short sentences for the sentence mode. */
+  sentences: readonly string[];
 }
 
 export const en: ExerciseLanguage = {
   id: "en",
+  sentences: SENTENCES_EN,
   letters: "abcdefghijklmnopqrstuvwxyz".split(""),
   words: (
     "the of and to in is it you that he was for on are as with his they at be this have from or one had by " +
@@ -34,6 +39,7 @@ export const en: ExerciseLanguage = {
 
 export const lt: ExerciseLanguage = {
   id: "lt",
+  sentences: SENTENCES_LT,
   letters: "aąbcčdeęėfghiįyjklmnoprsštuųūvzž".split(""),
   words: (
     "ir kad yra su į tai jis ne bet kaip o iš už buvo jo apie tik jau dar kai mes jie aš labai per kur ji " +

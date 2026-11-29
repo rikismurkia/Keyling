@@ -12,6 +12,7 @@ import { GameController } from "./controller";
 import { EarnedList } from "../screens/EarnedList";
 import { SHIFT_TOKEN } from "../../core/exercise/generator";
 import { Modal } from "../Modal";
+import type { SessionContent } from "../../core/game/session";
 import { KeyboardIcon, PauseIcon, SoundIcon } from "../icons";
 
 const STEP = 84; // px between blocks
@@ -29,14 +30,15 @@ function blockXs(blocks: { gapBefore: boolean }[]): number[] {
 
 interface Props {
   profile: Profile;
+  content?: SessionContent;
   t: Translator;
   reducedMotion: boolean;
   onExit: (reportShown: boolean) => void;
   onResults: (c: GameController) => void;
 }
 
-export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Props) {
-  const controller = useMemo(() => new GameController(profile), []); // eslint-disable-line react-hooks/exhaustive-deps
+export function GameScreen({ profile, content = "keys", t, reducedMotion, onExit, onResults }: Props) {
+  const controller = useMemo(() => new GameController(profile, content), []); // eslint-disable-line react-hooks/exhaustive-deps
   const view = useSyncExternalStore(
     (cb) => controller.subscribe(cb),
     () => controller.view,
@@ -174,6 +176,15 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
   const modalOpen = view.phase === "paused" || view.phase === "intro" || view.phase === "interlude";
   const inert = modalOpen ? ({ inert: "" } as object) : {};
 
+  // Sentence mode: the whole current sentence as a reading line under the scene.
+  const sentenceLine = useMemo(() => {
+    if (content !== "sentences" || !current) return null;
+    const id = current.sentence;
+    const first = view.blocks.findIndex((b) => b.sentence === id && b.fromWord);
+    const text = view.blocks.filter((b) => b.sentence === id && b.fromWord).map((b) => b.char);
+    return { text, at: Math.max(0, view.index - first) };
+  }, [content, current, view.blocks, view.index]);
+
   const visible = view.blocks
     .map((b, i) => ({ b, i }))
     .filter(({ i }) => i >= view.index - 2 && i <= view.index + 16);
@@ -288,6 +299,17 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
           )}
         </div>
 
+        {content === "sentences" && (
+          <p className="kl-sentence" data-testid="sentence-line" aria-hidden="true">
+            {sentenceLine && (
+              <>
+                <span className="is-done">{sentenceLine.text.slice(0, sentenceLine.at).join("")}</span>
+                <span className="is-current">{sentenceLine.text[sentenceLine.at] ?? ""}</span>
+                <span>{sentenceLine.text.slice(sentenceLine.at + 1).join("")}</span>
+              </>
+            )}
+          </p>
+        )}
         <div className={`kl-hint ${helpLevel ? `help-${helpLevel}` : ""}`} aria-live="off">
           {current && (
             <>
@@ -380,7 +402,7 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
       {view.phase === "interlude" && view.segment && (
         <Modal labelledBy="seg-title" light>
           <>
-            <h2 id="seg-title">{t("segmentOf", { n: view.segment.number })}</h2>
+            <h2 id="seg-title">{t(content === "sentences" ? "sentencesOf" : "segmentOf", { n: view.segment.number })}</h2>
             {view.segment.caught && <p className="kl-caught" data-testid="challenge-caught">{t("challengeCaught")}</p>}
             {s.showRewards && view.segment.earned.length > 0 && <EarnedList earned={view.segment.earned} t={t} />}
             <div className="kl-stats-row">

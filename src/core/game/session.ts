@@ -5,7 +5,8 @@ import { findStroke } from "../layouts/layouts";
 import { handOf, type Layout } from "../layouts/types";
 import { LEARNING_CONFIG as C } from "../learning/config";
 import { emptyKeyStat, recentAccuracy, recordResolution, type KeyStat } from "../learning/keyStats";
-import { finishSegment, rankKeys, typicalCpm, type LayoutProgress } from "../learning/progress";
+import { activeKeys, finishSegment, rankKeys, typicalCpm, type LayoutProgress } from "../learning/progress";
+import { planSentences } from "../exercise/sentences";
 import type { TypingRun } from "./typingRun";
 
 /** Seconds a segment should take at the player's typical pace. */
@@ -13,9 +14,14 @@ export const SEGMENT_SECONDS = 45;
 /** Default session length in active seconds (the player can choose 3, 5 or 10 minutes). */
 export const SESSION_SECONDS = 5 * 60;
 
+/** What a session practises: the adaptive key lessons or whole sentences. */
+export type SessionContent = "keys" | "sentences";
+
 export interface SegmentPlan {
   blocks: Block[];
   focus: string | null;
+  /** Sentence mode: the sentences of this segment. */
+  sentences?: string[];
   /** Keys introduced at the end of the previous segment (extra time for the monster). */
   newKeys: string[];
 }
@@ -46,6 +52,38 @@ export function planSegment(
     rng: createRng(seed),
   });
   return { blocks, focus: weights.focus, newKeys };
+}
+
+/** A sentence-mode segment: whole sentences that fit the unlocked keys, weak keys first. */
+export function planSentenceSegment(
+  p: LayoutProgress,
+  order: readonly (readonly string[])[],
+  sentences: readonly string[],
+  targetMs: number,
+  seed: number,
+  avoid?: ReadonlySet<string>,
+): SegmentPlan {
+  const weights = computeWeights(p, order, targetMs);
+  const plan = planSentences({
+    sentences,
+    have: new Set(activeKeys(p, order)),
+    weights,
+    length: Math.max(60, Math.round(segmentLength(p) * 1.5)),
+    rng: createRng(seed),
+    avoid,
+  });
+  return { blocks: plan.blocks, focus: null, newKeys: [], sentences: plan.sentences };
+}
+
+/**
+ * Sentence mode keeps every key statistic and the pace, but new keys are only
+ * introduced in the key lessons, where they can be practised on their own.
+ */
+export function completePracticeSegment(p: LayoutProgress, run: TypingRun, now: number): SegmentResult {
+  const withRun = applyRun(p, run, now);
+  const cpm = run.cpm();
+  const recentCpm = cpm !== null && run.resolutions.length >= 10 ? [...withRun.recentCpm, Math.round(cpm)].slice(-10) : withRun.recentCpm;
+  return { progress: { ...withRun, recentCpm }, unlockedNow: [], blockingKey: null, accuracy: run.accuracy(), cpm };
 }
 
 /** Fold a finished (or abandoned) run into the progress. */
@@ -97,6 +135,8 @@ export interface SessionSummary {
   cpm: number | null;
   activeKeyCount: number;
   unlocked: string[];
+  /** Missing in older saves, which were all key lessons. */
+  content?: SessionContent;
 }
 
 export interface SessionReport {
@@ -130,6 +170,7 @@ export function buildReport(
       (s) =>
         s.layoutId === summary.layoutId &&
         s.exerciseLanguage === summary.exerciseLanguage &&
+        (s.content ?? "keys") === (summary.content ?? "keys") &&
         Math.abs(s.activeKeyCount - summary.activeKeyCount) <= 2,
     )
     .slice(-5);

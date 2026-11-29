@@ -97,7 +97,7 @@ export function StatsScreen({ profile, t, onDone }: { profile: Profile; t: Trans
                       {[...sessions].reverse().slice(0, 20).map((s) => (
                         <tr key={s.at}>
                           <td>{longDate(s.at)}</td>
-                          <td>{t(MODE_LABEL[s.mode as keyof typeof MODE_LABEL] ?? "modeLearning")}</td>
+                          <td>{t(MODE_LABEL[s.mode as keyof typeof MODE_LABEL] ?? "modeLearning")}{s.content === "sentences" && ` · ${t("sentences")}`}</td>
                           <td>{formatDuration(s.activeMs, t)}</td>
                           <td>{s.cpm ?? "–"}</td>
                           <td>{formatPercent(s.accuracy, ui)}</td>

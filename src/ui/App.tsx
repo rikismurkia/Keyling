@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { SessionReport } from "../core/game/session";
+import type { SessionContent, SessionReport } from "../core/game/session";
 import { translator, type StringKey } from "../i18n/strings";
 import { GameScreen } from "./game/GameScreen";
 import type { GameController } from "./game/controller";
@@ -59,6 +59,12 @@ function Screens() {
   const [report, setReport] = useState<SessionReport | null>(null);
   const [sessionEarned, setSessionEarned] = useState<string[]>([]);
   const [gameKey, setGameKey] = useState(0);
+  const [content, setContent] = useState<SessionContent>("keys");
+  const play = (c: SessionContent) => {
+    setContent(c);
+    setGameKey((k) => k + 1);
+    setScreen("game");
+  };
   const systemReduced = usePrefersReducedMotion();
   const ui = profile?.settings.uiLanguage ?? save.deviceUiLanguage;
   const t = translator(ui);
@@ -104,22 +110,19 @@ function Screens() {
         t={t}
         onStart={() => {
           updateProfile(profile.id, (p) => ({ ...p, introDone: true }));
-          if (!profile.placementPending) {
-            setGameKey((k) => k + 1);
-            setScreen("game");
-          }
+          if (!profile.placementPending) play("keys");
         }}
       />
     );
   }
 
   if (profile.placementPending) {
-    return <Placement key={profile.id} profile={profile} t={t} onDone={() => { setGameKey((k) => k + 1); setScreen("game"); }} />;
+    return <Placement key={profile.id} profile={profile} t={t} onDone={() => play("keys")} />;
   }
 
   switch (screen) {
     case "game":
-      return <GameScreen key={`${profile.id}-${gameKey}`} profile={profile} t={t} reducedMotion={reducedMotion} onExit={() => setScreen("home")} onResults={onResults} />;
+      return <GameScreen key={`${profile.id}-${gameKey}`} profile={profile} content={content} t={t} reducedMotion={reducedMotion} onExit={() => setScreen("home")} onResults={onResults} />;
     case "results":
       return report ? (
         <Results
@@ -128,10 +131,7 @@ function Screens() {
           profile={profile}
           t={t}
           onHome={() => setScreen("home")}
-          onAgain={() => {
-            setGameKey((k) => k + 1);
-            setScreen("game");
-          }}
+          onAgain={() => play(content)}
         />
       ) : null;
     case "speedTest":
@@ -149,10 +149,8 @@ function Screens() {
         <Home
           profile={profile}
           t={t}
-          onPlay={() => {
-            setGameKey((k) => k + 1);
-            setScreen("game");
-          }}
+          onPlay={() => play("keys")}
+          onSentences={() => play("sentences")}
           onSettings={() => setScreen("settings")}
           onWardrobe={() => setScreen("wardrobe")}
           onSpeedTest={() => setScreen("speedTest")}

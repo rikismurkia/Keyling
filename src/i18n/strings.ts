@@ -286,6 +286,10 @@ const lt = {
   region_local: "Lietuviškų raidžių kalvos",
   region_capitals: "Didžiųjų raidžių pajūris",
   region_numbers: "Skaičių viršukalnės",
+  // sentence mode
+  sentences: "Sakiniai",
+  sentencesOf: "Sakiniai, {n} dalis",
+  sentencesLocked: "Sakiniai atsirakins, kai išmoksi daugiau raidžių.",
   // avatars
   avatar_fox: "Lapė",
   avatar_owl: "Pelėda",
@@ -569,6 +573,9 @@ const en: Record<StringKey, string> = {
   region_local: "Lithuanian Letter Hills",
   region_capitals: "Capital Letter Coast",
   region_numbers: "Number Peaks",
+  sentences: "Sentences",
+  sentencesOf: "Sentences, part {n}",
+  sentencesLocked: "Sentences open once you have learned more letters.",
   avatar_fox: "Fox",
   avatar_owl: "Owl",
   avatar_frog: "Frog",
