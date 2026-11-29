@@ -576,3 +576,35 @@ button, input, select { font: inherit; color: inherit; }
   .kl-hud-progress > div, .kl-hud-mistakes-track > div, .kl-meter > div { background: Highlight; }
   .kl-finger.is-on .kl-skin { fill: Highlight; }
 }
+
+/* ---------- journey map ---------- */
+.kl-hero-art { display: block; padding: 14px 14px 12px; min-height: 0; background: linear-gradient(#e9f1ee, #dbe9e0); }
+.kl-journey { --r-home: #8fc2a6; --r-reach: #e0a274; --r-local: #a08dcb; --r-capitals: #7fb6c9; --r-numbers: #9aa9c4; }
+.kl-journey-map { position: relative; width: 100%; }
+.kl-journey-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kl-journey-road { fill: none; stroke: #fffaf2; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 0 rgba(120, 95, 60, 0.18)); }
+.kl-journey-walked { fill: none; stroke: var(--kraft-edge); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 9; }
+.kl-journey-ahead { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.kl-journey-stops { list-style: none; margin: 0; padding: 0; }
+.kl-stop {
+  position: absolute; transform: translate(-50%, -50%); min-width: 42px; height: 34px; padding: 0 8px; display: grid; place-items: center;
+  border-radius: 11px; background: var(--card); border: 2.5px solid var(--r-home); box-shadow: 0 3px 0 rgba(120, 95, 60, 0.22);
+  font-weight: 900; font-size: 0.86rem; white-space: nowrap; color: var(--ink); letter-spacing: 0.02em;
+}
+.kl-stop.region-reach { border-color: var(--r-reach); } .kl-stop.region-local { border-color: var(--r-local); }
+.kl-stop.region-capitals { border-color: var(--r-capitals); } .kl-stop.region-numbers { border-color: var(--r-numbers); }
+.kl-stop.is-locked { background: #f1ebe0; color: #7d7262; box-shadow: none; border-style: dashed; }
+.kl-stop.is-next { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); border-style: dashed; animation: kl-stop-next 2.4s ease-in-out infinite; }
+.kl-stop.is-current { border-color: var(--ink); box-shadow: 0 3px 0 var(--ink); z-index: 2; }
+.kl-stop.is-mastered { background: #fff6dc; }
+.kl-stop-star { position: absolute; top: -11px; right: -8px; font-size: 0.95rem; color: #d99a1c; text-shadow: 0 1px 0 #fff; line-height: 1; }
+@keyframes kl-stop-next { 50% { transform: translate(-50%, -50%) scale(1.07); } }
+.kl-journey-actor { position: absolute; transform: translate(-50%, -100%); margin-top: -15px; pointer-events: none; z-index: 3; line-height: 0; }
+.kl-journey-monster { margin-top: -14px; z-index: 1; opacity: 0.95; }
+.kl-journey-legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.82rem; font-weight: 700; color: var(--ink-soft); }
+.kl-journey-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.kl-journey-legend i { width: 12px; height: 12px; border-radius: 4px; background: var(--r-home); }
+.kl-journey-legend .region-reach i { background: var(--r-reach); } .kl-journey-legend .region-local i { background: var(--r-local); }
+.kl-journey-legend .region-capitals i { background: var(--r-capitals); } .kl-journey-legend .region-numbers i { background: var(--r-numbers); }
+.kl-journey-legend li.is-here { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+@media (max-width: 560px) { .kl-stop { font-size: 0.72rem; min-width: 34px; height: 30px; padding: 0 5px; } .kl-hero-art { padding: 10px; } }

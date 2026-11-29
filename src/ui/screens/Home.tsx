@@ -1,24 +1,14 @@
 import { getLayout } from "../../core/layouts/layouts";
 import { activeKeys, nextGroup } from "../../core/learning/progress";
 import type { Profile } from "../../core/storage/model";
-import { PlayerCharacter, Monster } from "../../scene/Characters";
+import { buildJourney } from "../../core/journey/journey";
+import { JourneyMap } from "../journey/JourneyMap";
 import { formatPercent, keyLabel, type Translator } from "../../i18n/strings";
 import { orderFor, progressFor, selectProfile, updateProfile, useSave } from "../store";
 import { MODE_LABEL } from "./SettingsScreen";
 import { targetMsPerChar } from "../../core/learning/config";
 import { unlockProgress } from "../../core/learning/unlockProgress";
 import { unlockLine } from "../unlockText";
-
-export function stageName(t: Translator, unlocked: string[], order: string[][]): string {
-  const homeRow = new Set(["f", "j", "d", "k", "s", "l", "a", ";", " ", "g", "h"]);
-  const local = new Set(["ą", "č", "ę", "ė", "į", "š", "ų", "ū", "ž"]);
-  const all = order.flat();
-  if (unlocked.length >= all.length) return t("stageFull");
-  const last = unlocked[unlocked.length - 1] ?? "f";
-  if (local.has(last)) return t("stageLocal");
-  if (homeRow.has(last)) return t("stageHome");
-  return t("stageReach");
-}
 
 export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe, onSpeedTest, onStats, onLeaderboard }: {
   profile: Profile; t: Translator; onPlay: () => void; onSettings: () => void; onNewProfile: () => void; onWardrobe: () => void;
@@ -34,7 +24,10 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe,
   const next = nextGroup(progress, order);
   const last = [...profile.sessions].reverse().find((s) => s.layoutId === profile.settings.layoutId);
   const layout = getLayout(profile.settings.layoutId);
-  const blocking = next ? unlockProgress(progress, order, targetMsPerChar(profile.settings.pace)).blocking.slice(0, 3) : [];
+  const targetMs = targetMsPerChar(profile.settings.pace);
+  const blocking = next ? unlockProgress(progress, order, targetMs).blocking.slice(0, 3) : [];
+  const journey = buildJourney(layout, order, progress, targetMs);
+  const here = journey.stops[journey.currentIndex]!;
   const hasData = blocking.some((k) => k.attempts > 0);
 
   return (
@@ -68,25 +61,15 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe,
       </header>
 
       <section className="kl-hero">
-        <div className="kl-hero-art" aria-hidden="true">
-          <Monster mood="stroll" size={110} variant={eq.monster} />
-          <PlayerCharacter avatar={profile.avatar} mood="idle" size={90} hat={eq.hat} palette={eq.palette} />
+        <div className="kl-hero-art">
+          <JourneyMap journey={journey} t={t} avatar={profile.avatar} hat={eq.hat} palette={eq.palette} monster={eq.monster} />
         </div>
         <div className="kl-hero-text">
           <p className="kl-muted">{profile.name}</p>
-          <h1>
-            {t("stage")}: {stageName(t, active, order)}
-          </h1>
+          <h1 data-testid="region-name">{t(`region_${here.region}`)}</h1>
           <p className="kl-muted">
-            {t("keysLearned", { n: active.length, total })} · {layout.name}
+            {t("journeyStop", { n: journey.currentIndex + 1, total: journey.stops.length })} · {t("keysLearned", { n: active.length, total })} · {layout.name}
           </p>
-          <div className="kl-keys-strip" aria-label={t("keysLearned", { n: active.length, total })}>
-            {order.flat().map((c) => (
-              <span key={c} className={active.includes(c) ? "is-on" : next?.includes(c) ? "is-next" : ""}>
-                {c === " " ? "␣" : c === "⇧" ? <abbr title={t("capitals")}>Aa</abbr> : keyLabel(c, t)}
-              </span>
-            ))}
-          </div>
           {hasData && next && (
             <ul className="kl-home-unlock" aria-label={t("unlockTitle", { keys: next.map((c) => keyLabel(c, t)).join(" ") })}>
               {blocking.map((k) => (
