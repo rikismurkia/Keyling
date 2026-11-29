@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { AVATARS, SESSION_MINUTES, type Profile, type SaveData, type Settings } from "../../core/storage/model";
+import { AVATARS, LOOKS, SESSION_MINUTES, type Profile, type SaveData, type Settings } from "../../core/storage/model";
 import { PlayerCharacter } from "../../scene/Characters";
 import { exportSave, importSave } from "../../core/storage/storage";
 import { translator } from "../../i18n/strings";
@@ -142,6 +142,20 @@ export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: 
           {toggle("sound")}
           {toggle("showRewards")}
           {toggle("largeText")}
+        </fieldset>
+        <fieldset className="kl-field">
+          <legend>{t("look")}</legend>
+          <div className="kl-options">
+            {LOOKS.map((l) => (
+              <label key={l} className="kl-option">
+                <input type="radio" name="look" checked={settings.look === l} onChange={() => apply({ ...settings, look: l })} data-testid={`look-${l}`} />
+                <span>
+                  <strong>{t(`look_${l}`)}</strong>
+                  <small>{t(`look_${l}Hint`)}</small>
+                </span>
+              </label>
+            ))}
+          </div>
         </fieldset>
         <fieldset className="kl-field">
           <legend>{t("sessionLength")}</legend>

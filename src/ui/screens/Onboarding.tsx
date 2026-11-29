@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { checkCompatibility } from "../../core/languages/compat";
 import { getLanguage } from "../../core/languages/languages";
 import { availableLayouts, getLayout } from "../../core/layouts/layouts";
 import { LEARNING_CONFIG, type Pace } from "../../core/learning/config";
-import { audienceDefaults, AVATARS, type Audience, type Avatar, type ExerciseLanguageId, type Settings, type UiLanguage } from "../../core/storage/model";
+import { audienceDefaults, AVATARS, type Audience, type Avatar, type ExerciseLanguageId, type Look, type Settings, type UiLanguage } from "../../core/storage/model";
 import { PlayerCharacter } from "../../scene/Characters";
 import { translator } from "../../i18n/strings";
 import { createProfile, getState, newProfileSettings, setDeviceLanguage } from "../store";
 
-export function Onboarding({ onCancel }: { onCancel?: () => void }) {
+export function Onboarding({ onCancel, onLook }: { onCancel?: () => void; onLook?: (look: Look | null) => void }) {
   const [ui, setUi] = useState<UiLanguage>(getState().deviceUiLanguage);
   const t = translator(ui);
   const [step, setStep] = useState<1 | 2>(1);
@@ -21,11 +21,16 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
     setAudience(a);
     setSettings((s) => ({ ...s, ...audienceDefaults(a) }));
   };
+  // Show the chosen style at once: theme and avatars change with the audience.
+  useEffect(() => {
+    onLook?.(settings.look);
+    return () => onLook?.(null);
+  }, [settings.look, onLook]);
 
   const chooseUi = (lang: UiLanguage) => {
     setUi(lang);
     setDeviceLanguage(lang);
-    setSettings((s) => ({ ...newProfileSettings(lang), pace: s.pace, sessionMinutes: s.sessionMinutes, largeText: s.largeText, uiLanguage: lang }));
+    setSettings((s) => ({ ...newProfileSettings(lang), pace: s.pace, sessionMinutes: s.sessionMinutes, largeText: s.largeText, look: s.look, uiLanguage: lang }));
   };
 
   const compat = checkCompatibility(getLayout(settings.layoutId), getLanguage(settings.exerciseLanguage));
@@ -57,6 +62,17 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
                   </button>
                 ))}
               </div>
+            </fieldset>
+            <fieldset className="kl-field">
+              <legend>{t("audience")}</legend>
+              <div className="kl-segmented">
+                {(["child", "teen", "adult"] as const).map((a) => (
+                  <button type="button" key={a} aria-pressed={audience === a} onClick={() => chooseAudience(a)} data-testid={`audience-${a}`}>
+                    {t(`audience_${a}`)}
+                  </button>
+                ))}
+              </div>
+              <p className="kl-muted kl-small">{t("audienceHint")}</p>
             </fieldset>
             <label className="kl-field">
               <span>{t("yourName")}</span>
@@ -100,17 +116,6 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
               if (compat.ok) createProfile(name.trim(), avatar, { ...settings, uiLanguage: ui }, check);
             }}
           >
-            <fieldset className="kl-field">
-              <legend>{t("audience")}</legend>
-              <div className="kl-segmented">
-                {(["child", "teen", "adult"] as const).map((a) => (
-                  <button type="button" key={a} aria-pressed={audience === a} onClick={() => chooseAudience(a)} data-testid={`audience-${a}`}>
-                    {t(`audience_${a}`)}
-                  </button>
-                ))}
-              </div>
-              <p className="kl-muted kl-small">{t("audienceHint")}</p>
-            </fieldset>
             <LearningChoices t={t} settings={settings} onChange={setSettings} />
             <fieldset className="kl-field">
               <legend>{t("startChoice")}</legend>

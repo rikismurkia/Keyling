@@ -616,3 +616,96 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- numbers ---------- */
 .kl-altgr-note { background: #f3effa; color: #4d3f75; border-radius: 10px; padding: 8px 12px; font-weight: 700; text-align: left; }
+
+/* ---------- Looks: theme, characters and threat intensity by audience ---------- */
+
+/* Playful (younger children): brighter, rounder, bigger targets, nothing startling. */
+:root[data-look="playful"] {
+  --paper: #fff4e0;
+  --paper-2: #ffe7c2;
+  --card: #fffdf6;
+  --kraft: #ffd98f;
+  --kraft-edge: #e9b658;
+  --accent: #f06a4a;
+  --accent-soft: #ffe3d6;
+  --lilac: #8f80dd;
+  --mint: #62c79b;
+  --radius: 26px;
+  --shadow: 0 4px 0 rgba(200, 140, 60, 0.28), 0 12px 26px rgba(200, 140, 60, 0.16);
+  --shadow-sm: 0 3px 0 rgba(200, 140, 60, 0.3);
+}
+:root[data-look="playful"] body {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 190, 120, 0.35) 0 46px, transparent 47px),
+    radial-gradient(circle at 88% 12%, rgba(150, 215, 190, 0.4) 0 60px, transparent 61px),
+    radial-gradient(circle at 80% 88%, rgba(190, 175, 240, 0.35) 0 70px, transparent 71px),
+    radial-gradient(circle at 8% 84%, rgba(250, 200, 215, 0.4) 0 52px, transparent 53px),
+    var(--paper);
+}
+:root[data-look="playful"] .kl-btn { border-radius: 18px; padding-block: 0.7em; font-weight: 800; }
+:root[data-look="playful"] .kl-block { border-radius: 16px; }
+:root[data-look="playful"] h1 { letter-spacing: 0.01em; }
+:root[data-look="playful"] .kl-actor-monster svg { transform: scale(0.86); transform-origin: 50% 100%; }
+:root[data-look="playful"] .kl-toast-soft { background: #fff1c9; color: #6a4a12; }
+:root[data-look="playful"] .kl-caught { background: #fff1c9; color: #6a4a12; }
+/* A wrong key only wiggles: no bumping, no rushing monster. */
+:root[data-look="playful"] .kl-player.mood-bumped .kl-p-rig { animation: kl-hop 0.5s ease-out; }
+:root[data-look="playful"] .kl-monster.mood-close .kl-monster-body,
+:root[data-look="playful"] .kl-monster.mood-close .kl-mfoot-l,
+:root[data-look="playful"] .kl-monster.mood-close .kl-mfoot-r { animation-duration: 0.7s; }
+:root[data-look="playful"] .kl-monster.mood-bump .kl-monster-body { animation: kl-walk 0.7s ease-in-out infinite; }
+
+/* Bold (older children and teens): the chase is felt. */
+:root[data-look="bold"] .kl-scene[data-threat="close"]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4; border-radius: inherit;
+  background: radial-gradient(ellipse at 60% 50%, transparent 52%, rgba(140, 40, 70, 0.3) 100%);
+  animation: kl-threat 0.7s ease-in-out infinite alternate;
+}
+:root[data-look="bold"] .kl-scene[data-caught] { animation: kl-shake 0.45s ease; }
+:root[data-look="bold"] .kl-scene[data-caught]::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 6; border-radius: inherit;
+  background: #fff; animation: kl-flash 0.45s ease-out forwards;
+}
+@keyframes kl-threat { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes kl-shake {
+  15% { transform: translate(-7px, 2px) rotate(-0.4deg); } 35% { transform: translate(6px, -2px) rotate(0.4deg); }
+  55% { transform: translate(-4px, 1px); } 75% { transform: translate(3px, 0); }
+}
+@keyframes kl-flash { from { opacity: 0.55; } to { opacity: 0; } }
+
+/* Minimal (adults): quiet, neutral, informational. */
+:root[data-look="minimal"] {
+  --paper: #f2f3f5;
+  --paper-2: #e6e9ed;
+  --card: #ffffff;
+  --kraft: #dde1e6;
+  --kraft-edge: #b7bfc8;
+  --accent: #3f6f8f;
+  --accent-ink: #2b5571;
+  --accent-strong: #2f5f80;
+  --accent-soft: #e0ebf2;
+  --lilac: #7d8da4;
+  --mint: #7fae9a;
+  --radius: 10px;
+  --shadow: 0 1px 0 rgba(60, 70, 85, 0.14), 0 4px 12px rgba(60, 70, 85, 0.08);
+  --shadow-sm: 0 1px 0 rgba(60, 70, 85, 0.18);
+}
+:root[data-look="minimal"] body { background: var(--paper); }
+:root[data-look="minimal"] .kl-btn { border-radius: 8px; }
+:root[data-look="minimal"] .kl-block { border-radius: 6px; }
+:root[data-look="minimal"] .kl-scene, :root[data-look="minimal"] .kl-play { border-radius: 12px; }
+:root[data-look="minimal"] .kl-scene { height: clamp(150px, 26vh, 260px); }
+:root[data-look="minimal"] .kl-backdrop, :root[data-look="minimal"] .kl-ground { filter: saturate(0.4) brightness(1.03); }
+:root[data-look="minimal"] .kl-actor-monster svg { transform: scale(0.72); transform-origin: 50% 100%; opacity: 0.85; }
+:root[data-look="minimal"] .kl-actor-player svg { transform: scale(0.84); transform-origin: 50% 100%; }
+:root[data-look="minimal"] .kl-toast-soft, :root[data-look="minimal"] .kl-caught { background: var(--paper-2); color: var(--ink); }
+:root[data-look="minimal"] .kl-scene[data-threat="close"] { box-shadow: var(--shadow), inset 0 -4px 0 var(--accent); }
+:root[data-look="minimal"] .kl-player.mood-bumped .kl-p-rig,
+:root[data-look="minimal"] .kl-monster.mood-bump .kl-monster-body { animation: none; }
+:root[data-look="minimal"] .kl-monster.mood-close .kl-monster-body,
+:root[data-look="minimal"] .kl-monster.mood-close .kl-mfoot-l,
+:root[data-look="minimal"] .kl-monster.mood-close .kl-mfoot-r { animation-duration: 0.7s; }
+:root[data-look="minimal"] {
+  --f5: #e9dfe3; --f4: #ebe3da; --f3: #eae8d6; --f2: #dbe6df; --f1: #e1dfea;
+  --f5-on: #b98a99; --f4-on: #bf9774; --f3-on: #b0a35a; --f2-on: #6f9c80; --f1-on: #8a80ad;
+}

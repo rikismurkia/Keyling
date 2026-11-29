@@ -59,7 +59,7 @@ export function Home({ profile, t, onPlay, onSentences, onSettings, onNewProfile
           <button className="kl-btn kl-btn-ghost" onClick={onStats} data-testid="stats">{t("stats")}</button>
           <button className="kl-btn kl-btn-ghost" onClick={onLeaderboard} data-testid="leaderboard-btn">{t("leaderboard")}</button>
           <button className="kl-btn kl-btn-ghost" onClick={onNewProfile}>{t("newProfile")}</button>
-          <button className="kl-btn kl-btn-ghost" onClick={onSettings}>{t("settings")}</button>
+          <button className="kl-btn kl-btn-ghost" onClick={onSettings} data-testid="settings">{t("settings")}</button>
         </nav>
       </header>
 

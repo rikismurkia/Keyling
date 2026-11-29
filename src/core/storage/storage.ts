@@ -5,7 +5,7 @@ import type { LayoutProgress } from "../learning/progress";
 import { readRewards } from "../rewards/rewards";
 import { readTests } from "../speedtest/speedTest";
 import type { SessionSummary } from "../game/session";
-import { AVATARS, defaultSettings, emptySave, SAVE_VERSION, SESSION_MINUTES, type Profile, type SaveData, type SessionMinutes, type Settings } from "./model";
+import { AVATARS, defaultSettings, emptySave, LOOKS, SAVE_VERSION, SESSION_MINUTES, type Profile, type SaveData, type SessionMinutes, type Settings } from "./model";
 
 export const STORAGE_KEY = "keyling:save";
 const BACKUP_PREFIX = "keyling:backup:";
@@ -78,6 +78,7 @@ function readSettings(v: unknown, ui: "lt" | "en"): Settings {
     showRewards: bool(v.showRewards, d.showRewards),
     sessionMinutes: SESSION_MINUTES.includes(v.sessionMinutes as SessionMinutes) ? (v.sessionMinutes as SessionMinutes) : d.sessionMinutes,
     largeText: bool(v.largeText, d.largeText),
+    look: oneOf(v.look, LOOKS, d.look),
   };
 }
 

@@ -58,8 +58,8 @@ test("speed test results are dated now, not 1970", async ({ page }) => {
 test("younger child preset: gentle pace, short sessions, larger text", async ({ page }) => {
   await page.goto("/");
   await page.locator("input.kl-input").fill("Jonukas");
-  await page.locator("form button[type=submit]").click();
   await page.getByTestId("audience-child").click();
+  await page.locator("form button[type=submit]").click();
   await page.locator("form button[type=submit]").click();
   const s = await page.evaluate(() => JSON.parse(localStorage.getItem("keyling:save")!).profiles[0].settings);
   expect(s.pace).toBe("gentle");
