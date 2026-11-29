@@ -2,6 +2,8 @@ import { getLayout } from "../../core/layouts/layouts";
 import { activeKeys, nextGroup } from "../../core/learning/progress";
 import type { Profile } from "../../core/storage/model";
 import { buildJourney } from "../../core/journey/journey";
+import { sentencesAvailable } from "../../core/exercise/sentences";
+import { getLanguage } from "../../core/languages/languages";
 import { JourneyMap } from "../journey/JourneyMap";
 import { formatPercent, keyLabel, type Translator } from "../../i18n/strings";
 import { orderFor, progressFor, selectProfile, updateProfile, useSave } from "../store";
@@ -10,8 +12,8 @@ import { targetMsPerChar } from "../../core/learning/config";
 import { unlockProgress } from "../../core/learning/unlockProgress";
 import { unlockLine } from "../unlockText";
 
-export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe, onSpeedTest, onStats, onLeaderboard }: {
-  profile: Profile; t: Translator; onPlay: () => void; onSettings: () => void; onNewProfile: () => void; onWardrobe: () => void;
+export function Home({ profile, t, onPlay, onSentences, onSettings, onNewProfile, onWardrobe, onSpeedTest, onStats, onLeaderboard }: {
+  profile: Profile; t: Translator; onPlay: () => void; onSentences: () => void; onSettings: () => void; onNewProfile: () => void; onWardrobe: () => void;
   onSpeedTest: () => void; onStats: () => void; onLeaderboard: () => void;
 }) {
   const rewardsOn = profile.settings.showRewards;
@@ -28,6 +30,7 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe,
   const blocking = next ? unlockProgress(progress, order, targetMs).blocking.slice(0, 3) : [];
   const journey = buildJourney(layout, order, progress, targetMs);
   const here = journey.stops[journey.currentIndex]!;
+  const sentencesReady = sentencesAvailable(getLanguage(profile.settings.exerciseLanguage).sentences, new Set(active));
   const hasData = blocking.some((k) => k.attempts > 0);
 
   return (
@@ -94,10 +97,14 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe,
             <button className="kl-btn kl-btn-primary kl-btn-big" onClick={onPlay} autoFocus data-testid="continue">
               {t("continueLearning")}
             </button>
+            <button className="kl-btn" onClick={onSentences} disabled={!sentencesReady} aria-describedby={sentencesReady ? undefined : "sentences-note"} data-testid="sentences">
+              {t("sentences")}
+            </button>
             <button className="kl-btn" onClick={onSpeedTest} data-testid="speed-test">
               {t("speedTest")}
             </button>
           </div>
+          {!sentencesReady && <p id="sentences-note" className="kl-muted kl-small">{t("sentencesLocked")}</p>}
           <p className="kl-muted kl-small">
             {next ? t("nextKeys", { keys: next.map((c) => keyLabel(c, t)).join(" ") }) : t("allKeys")}
             {last && last.cpm !== null && (

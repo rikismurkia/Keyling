@@ -98,6 +98,7 @@ function readSession(v: unknown): SessionSummary | null {
     cpm: numOrNull(v.cpm),
     activeKeyCount: Math.max(0, Math.floor(num(v.activeKeyCount, 0))),
     unlocked: Array.isArray(v.unlocked) ? v.unlocked.filter((c): c is string => typeof c === "string") : [],
+    ...(v.content === "sentences" ? { content: "sentences" as const } : {}),
   };
 }
 

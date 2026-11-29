@@ -608,3 +608,8 @@ button, input, select { font: inherit; color: inherit; }
 .kl-journey-legend .region-capitals i { background: var(--r-capitals); } .kl-journey-legend .region-numbers i { background: var(--r-numbers); }
 .kl-journey-legend li.is-here { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @media (max-width: 560px) { .kl-stop { font-size: 0.72rem; min-width: 34px; height: 30px; padding: 0 5px; } .kl-hero-art { padding: 10px; } }
+
+/* ---------- sentence mode ---------- */
+.kl-sentence { margin: 0; min-height: 1.9em; text-align: center; font-size: clamp(1.05rem, 2.2vw, 1.45rem); font-weight: 700; color: var(--ink); letter-spacing: 0.01em; white-space: pre-wrap; }
+.kl-sentence .is-done { color: var(--muted); }
+.kl-sentence .is-current { background: var(--accent-soft); box-shadow: inset 0 -3px 0 var(--accent); border-radius: 4px; }

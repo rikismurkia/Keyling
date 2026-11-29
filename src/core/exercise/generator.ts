@@ -9,6 +9,8 @@ export interface Block {
   gapBefore: boolean;
   /** Part of a real word from the language word list. */
   fromWord?: boolean;
+  /** Sentence mode: index of the sentence this block belongs to. */
+  sentence?: number;
 }
 
 export interface GenerateOptions {

@@ -15,8 +15,11 @@ import { applyRewardEvent } from "../../core/rewards/rewards";
 import {
   applyRun,
   buildReport,
+  completePracticeSegment,
   completeSegment,
   planSegment,
+  planSentenceSegment,
+  type SessionContent,
   SESSION_SECONDS,
   type SegmentPlan,
   type SessionReport,
@@ -92,6 +95,8 @@ export class GameController {
   private readonly targetMs: number;
   private readonly sessionMs: number;
   private readonly words: readonly string[];
+  private readonly sentences: readonly string[];
+  private usedSentences = new Set<string>();
   private clock = new ActiveClock();
   private normalizer = new KeyInputNormalizer();
   private mismatch: LayoutMismatchDetector;
@@ -105,7 +110,7 @@ export class GameController {
   private listeners = new Set<() => void>();
   view: GameView;
 
-  constructor(private profile: Profile) {
+  constructor(private profile: Profile, readonly content: SessionContent = "keys") {
     const s = profile.settings;
     this.layout = getLayout(s.layoutId);
     this.order = orderFor(s);
@@ -114,6 +119,7 @@ export class GameController {
     this.targetMs = targetMsPerChar(s.pace);
     this.sessionMs = (s.sessionMinutes ? s.sessionMinutes * 60 : SESSION_SECONDS) * 1000;
     this.words = getLanguage(s.exerciseLanguage).words;
+    this.sentences = getLanguage(s.exerciseLanguage).sentences;
     this.mismatch = new LayoutMismatchDetector(this.layout);
     this.view = this.emptyView();
     this.startSegment([]);
@@ -159,7 +165,12 @@ export class GameController {
   }
 
   private startSegment(newKeys: string[]) {
-    this.plan = planSegment(this.progress, this.order, this.layout, this.words, this.targetMs, randomSeed(), newKeys);
+    if (this.content === "sentences") {
+      this.plan = planSentenceSegment(this.progress, this.order, this.sentences, this.targetMs, randomSeed(), this.usedSentences);
+      for (const s of this.plan.sentences ?? []) this.usedSentences.add(s);
+    } else {
+      this.plan = planSegment(this.progress, this.order, this.layout, this.words, this.targetMs, randomSeed(), newKeys);
+    }
     this.run = new TypingRun(this.plan.blocks, this.clock.now());
     const mode = this.profile.settings.mode;
     this.monster = new MonsterPacer({ mode, baseRate: baseRateFor(mode, typicalCpm(this.progress)), newKeys: newKeys.length > 0 });
@@ -316,7 +327,10 @@ export class GameController {
 
   private finishSegment(caught = false) {
     this.clock.stop();
-    const out = completeSegment(this.progress, this.run, this.order, this.targetMs, Date.now());
+    const out =
+      this.content === "sentences"
+        ? completePracticeSegment(this.progress, this.run, Date.now())
+        : completeSegment(this.progress, this.run, this.order, this.targetMs, Date.now());
     this.progress = out.progress;
     if (out.cpm !== null) this.sessionCpms.push(out.cpm);
     const reward = applyRewardEvent(this.profile.rewards, {
@@ -348,6 +362,7 @@ export class GameController {
         caught,
         earned: reward.earned,
         ...(() => {
+          if (this.content === "sentences") return { blocking: [], next: null };
           const u = unlockProgress(this.progress, this.order, this.targetMs);
           return { blocking: u.blocking.slice(0, 2), next: u.next };
         })(),
@@ -385,6 +400,7 @@ export class GameController {
       cpm: cpm === null ? null : Math.round(cpm),
       activeKeyCount: activeKeys(this.progress, this.order).length,
       unlocked: this.progress.unlocked.filter((c) => !this.startProgress.unlocked.includes(c)),
+      ...(this.content === "sentences" ? { content: "sentences" as const } : {}),
     };
     const report = buildReport(summary, this.profile.sessions, this.startProgress, this.progress, this.order, this.targetMs);
     if (summary.correct > 0) {
