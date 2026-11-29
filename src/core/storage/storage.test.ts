@@ -26,7 +26,7 @@ function profile(id: string): Profile {
     progress: { "us-qwerty": p },
     sessions: [],
     rewards: { ...emptyRewards(), earned: ["firstSegment"], equipped: { hat: "leaf", palette: null, monster: null } },
-    speedTests: [{ at: 5, language: "lt", layoutId: "us-qwerty", durationMs: 60000, wpm: 40, cpm: 200, accuracy: 0.97, keysCorrect: 200, keysWrong: 6, wordsCorrect: 38, wordsWrong: 2 }],
+    speedTests: [{ at: 1764000000000, language: "lt", layoutId: "us-qwerty", durationMs: 60000, wpm: 40, cpm: 200, accuracy: 0.97, keysCorrect: 200, keysWrong: 6, wordsCorrect: 38, wordsWrong: 2 }],
   };
 }
 
@@ -91,5 +91,36 @@ describe("storage", () => {
     };
     expect(loadSave(broken).profiles).toEqual([]);
     expect(writeSave(broken, emptySave())).toBe(false);
+  });
+});
+
+describe("audit fixes", () => {
+  it("fills new settings with defaults and keeps valid ones", () => {
+    const old = { version: 1, deviceUiLanguage: "lt", activeProfileId: "a", profiles: [{ id: "a", name: "A", settings: { pace: "gentle", sessionMinutes: 10, largeText: true } }] };
+    const p = parseSave(JSON.stringify(old)).data.profiles[0]!;
+    expect(p.settings.pace).toBe("gentle");
+    expect(p.settings.sessionMinutes).toBe(10);
+    expect(p.settings.largeText).toBe(true);
+    const bad = { ...old, profiles: [{ id: "a", name: "A", settings: { sessionMinutes: 7, largeText: "yes" } }] };
+    const q = parseSave(JSON.stringify(bad)).data.profiles[0]!;
+    expect(q.settings.sessionMinutes).toBe(5);
+    expect(q.settings.largeText).toBe(false);
+  });
+
+  it("repairs speed tests stored with a page-load clock instead of a date", () => {
+    const createdAt = Date.UTC(2026, 10, 28);
+    const save = { version: 1, deviceUiLanguage: "lt", activeProfileId: "a", profiles: [{ id: "a", name: "A", createdAt, speedTests: [{ at: 61234, wpm: 30 }, { at: createdAt + 5000, wpm: 31 }] }] };
+    const tests = parseSave(JSON.stringify(save)).data.profiles[0]!.speedTests;
+    expect(tests[0]!.at).toBe(createdAt + 61234);
+    expect(tests[1]!.at).toBe(createdAt + 5000);
+  });
+
+  it("drops malformed sessions and repairs their numbers", () => {
+    const save = { version: 1, deviceUiLanguage: "lt", activeProfileId: "a", profiles: [{ id: "a", name: "A", sessions: [{ at: 1, layoutId: "us-qwerty", correct: "many", cpm: "fast" }, { at: "x" }, null] }] };
+    const s = parseSave(JSON.stringify(save)).data.profiles[0]!.sessions;
+    expect(s).toHaveLength(1);
+    expect(s[0]!.correct).toBe(0);
+    expect(s[0]!.cpm).toBeNull();
+    expect(s[0]!.unlocked).toEqual([]);
   });
 });

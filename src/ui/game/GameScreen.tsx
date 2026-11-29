@@ -11,6 +11,8 @@ import { findStroke } from "../../core/layouts/layouts";
 import { GameController } from "./controller";
 import { EarnedList } from "../screens/EarnedList";
 import { SHIFT_TOKEN } from "../../core/exercise/generator";
+import { Modal } from "../Modal";
+import { KeyboardIcon, PauseIcon, SoundIcon } from "../icons";
 
 const STEP = 84; // px between blocks
 const GAP = 34; // extra px between chunks
@@ -63,6 +65,16 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
   }, [biome]);
   const indexRef = useRef(view.index);
   indexRef.current = view.index;
+  // Parallax layers, looked up when the landscape changes instead of every frame.
+  const layersRef = useRef<HTMLElement[]>([]);
+  useEffect(() => {
+    layersRef.current = [...(sceneRef.current?.querySelectorAll<HTMLElement>(".kl-layer") ?? [])];
+  }, [biome, leavingBiome]);
+  // Feedback, toasts and the full-bar shake are timed: render again when each one runs out.
+  useEffect(() => {
+    const ids = [700, 900, 1200, 1800].map((ms) => window.setTimeout(() => forceRender((n) => n + 1), ms + 20));
+    return () => ids.forEach((id) => window.clearTimeout(id));
+  }, [view.feedback?.at, view.caughtAt, view.meterFullAt]);
 
   // Results screen when the session ends.
   useEffect(() => {
@@ -117,11 +129,10 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
       }
       // Keep the monster at least half in view so the chase stays readable.
       if (monsterRef.current) monsterRef.current.style.transform = `translate3d(${Math.max(-30, monsterX - cam - 60)}px,0,0)`;
-      sceneRef.current?.querySelectorAll<HTMLElement>(".kl-layer").forEach((el) => {
+      for (const el of layersRef.current) {
         const rate = Number(el.style.getPropertyValue("--rate")) || 0;
-        const w = el.clientWidth || width;
-        el.style.transform = `translate3d(${-((cam * rate) % w)}px,0,0)`;
-      });
+        el.style.transform = `translate3d(${-((cam * rate) % width)}px,0,0)`;
+      }
       const mood: MonsterMood =
         s.mode === "calm" ? "stroll" : controller.monster.breather > 0 ? "bump" : gap < 2 ? "close" : gap > 8 ? "tired" : "chasing";
       if (mood !== moodRef.current) {
@@ -155,8 +166,13 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
     return () => window.clearTimeout(id);
   });
 
-  const toggle = (key: "sound" | "showKeyboard") =>
+  const toggle = (key: "sound" | "showKeyboard") => {
     updateProfile(profile.id, (p) => ({ ...p, settings: { ...p.settings, [key]: !p.settings[key] } }));
+    // Give the keys back to the game: otherwise the next space would press this button again.
+    areaRef.current?.focus({ preventScroll: true });
+  };
+  const modalOpen = view.phase === "paused" || view.phase === "intro" || view.phase === "interlude";
+  const inert = modalOpen ? ({ inert: "" } as object) : {};
 
   const visible = view.blocks
     .map((b, i) => ({ b, i }))
@@ -164,8 +180,15 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
 
   return (
     <div className="kl-game">
-      <header className="kl-hud">
-        <div className="kl-hud-progress" aria-label={t("progress")}>
+      <header className="kl-hud" {...inert}>
+        <div
+          className="kl-hud-progress"
+          role="progressbar"
+          aria-label={t("progress")}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(view.segmentProgress * 100)}
+        >
           <div style={{ width: `${Math.round(view.segmentProgress * 100)}%` }} />
         </div>
         <div
@@ -188,13 +211,13 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
         </span>
         <div className="kl-hud-buttons">
           <button className="kl-icon-btn" onClick={() => toggle("sound")} aria-pressed={s.sound} aria-label={s.sound ? t("soundOn") : t("soundOff")} title={s.sound ? t("soundOn") : t("soundOff")}>
-            {s.sound ? "🔊" : "🔈"}
+            <SoundIcon on={s.sound} />
           </button>
           <button className="kl-icon-btn" onClick={() => toggle("showKeyboard")} aria-pressed={s.showKeyboard} aria-label={s.showKeyboard ? t("keyboardHide") : t("keyboardShow")} title={s.showKeyboard ? t("keyboardHide") : t("keyboardShow")}>
-            ⌨
+            <KeyboardIcon />
           </button>
           <button className="kl-icon-btn" onClick={() => controller.pause("user")} aria-label={t("pause")} title={`${t("pause")} (Esc)`}>
-            ❚❚
+            <PauseIcon />
           </button>
         </div>
       </header>
@@ -215,6 +238,7 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
           if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) controller.pause("blur");
         }}
         onCompositionEnd={(e) => controller.composition(e.data)}
+        {...inert}
       >
         <div className="kl-scene" ref={sceneRef} style={sceneStyle(biome)} data-biome={biome}>
           <Backdrop key={biome} biome={biome} />
@@ -306,25 +330,23 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
       )}
 
       {view.phase === "paused" && (
-        <div className="kl-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-          <div className="kl-card">
-            <h2 id="pause-title">{t("paused")}</h2>
-            <p>{view.pauseReason === "blur" ? t("clickToFocus") : t("pausedText")}</p>
-            <div className="kl-card-actions">
-              <button className="kl-btn kl-btn-primary" autoFocus onClick={() => controller.resume()}>
-                {t("resume")}
-              </button>
-              <button className="kl-btn" onClick={() => controller.endSession()}>
-                {t("endSession")}
-              </button>
-            </div>
+        <Modal labelledBy="pause-title" onEscape={() => controller.resume()}>
+          <h2 id="pause-title">{t("paused")}</h2>
+          <p>{view.pauseReason === "blur" ? t("clickToFocus") : t("pausedText")}</p>
+          <div className="kl-card-actions">
+            <button className="kl-btn kl-btn-primary" data-primary onClick={() => controller.resume()}>
+              {t("resume")}
+            </button>
+            <button className="kl-btn" onClick={() => controller.endSession()}>
+              {t("endSession")}
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
 
       {view.phase === "intro" && (
-        <div className="kl-overlay kl-overlay-light" role="dialog" aria-modal="true" aria-labelledby="newkey-title">
-          <div className="kl-card kl-newkey">
+        <Modal labelledBy="newkey-title" light cardClass="kl-newkey">
+          <>
             <p className="kl-muted">{t("newKeyTitle")}</p>
             <h2 id="newkey-title" className="kl-newkey-chars">
               {view.newKeys.map((c) => (
@@ -347,17 +369,17 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
               unlocked={view.unlockedSet}
             />
             <div className="kl-card-actions">
-              <button className="kl-btn kl-btn-primary" autoFocus onClick={() => controller.begin()}>
+              <button className="kl-btn kl-btn-primary" data-primary onClick={() => controller.begin()}>
                 {t("startSegment")}
               </button>
             </div>
-          </div>
-        </div>
+          </>
+        </Modal>
       )}
 
       {view.phase === "interlude" && view.segment && (
-        <div className="kl-overlay kl-overlay-light" role="dialog" aria-modal="true" aria-labelledby="seg-title">
-          <div className="kl-card">
+        <Modal labelledBy="seg-title" light>
+          <>
             <h2 id="seg-title">{t("segmentOf", { n: view.segment.number })}</h2>
             {view.segment.caught && <p className="kl-caught" data-testid="challenge-caught">{t("challengeCaught")}</p>}
             {s.showRewards && view.segment.earned.length > 0 && <EarnedList earned={view.segment.earned} t={t} />}
@@ -384,15 +406,15 @@ export function GameScreen({ profile, t, reducedMotion, onExit, onResults }: Pro
               </div>
             ) : null}
             <div className="kl-card-actions">
-              <button className="kl-btn kl-btn-primary" autoFocus onClick={() => controller.next()}>
+              <button className="kl-btn kl-btn-primary" data-primary onClick={() => controller.next()}>
                 {t("continue")}
               </button>
               <button className="kl-btn" onClick={() => controller.endSession()}>
                 {t("endSession")}
               </button>
             </div>
-          </div>
-        </div>
+          </>
+        </Modal>
       )}
 
       <p className="kl-touch-note">{t("noKeyboard")}</p>

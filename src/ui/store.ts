@@ -28,10 +28,23 @@ export function getState(): SaveData {
   return state;
 }
 
+/** False after a write to the browser storage failed (full or blocked): progress then lives only in this tab. */
+let saveOk = true;
+
 export function setState(next: SaveData): void {
   state = next;
-  writeSave(storage, state);
+  saveOk = writeSave(storage, state);
   emit();
+}
+
+export function useSaveOk(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => saveOk,
+  );
 }
 
 export function useSave(): SaveData {

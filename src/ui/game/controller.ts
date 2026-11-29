@@ -90,6 +90,7 @@ export class GameController {
   private progress: LayoutProgress;
   private readonly startProgress: LayoutProgress;
   private readonly targetMs: number;
+  private readonly sessionMs: number;
   private readonly words: readonly string[];
   private clock = new ActiveClock();
   private normalizer = new KeyInputNormalizer();
@@ -111,6 +112,7 @@ export class GameController {
     this.progress = progressFor(profile);
     this.startProgress = this.progress;
     this.targetMs = targetMsPerChar(s.pace);
+    this.sessionMs = (s.sessionMinutes ? s.sessionMinutes * 60 : SESSION_SECONDS) * 1000;
     this.words = getLanguage(s.exerciseLanguage).words;
     this.mismatch = new LayoutMismatchDetector(this.layout);
     this.view = this.emptyView();
@@ -356,7 +358,7 @@ export class GameController {
   /** After the interlude: next segment, or results when the session time is used. */
   next() {
     if (this.view.phase !== "interlude") return;
-    if (this.clock.now() >= SESSION_SECONDS * 1000) {
+    if (this.clock.now() >= this.sessionMs) {
       this.endSession();
       return;
     }

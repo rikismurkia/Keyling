@@ -44,7 +44,7 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe,
           <span className="kl-logo" aria-hidden="true">K</span>
           <span>Keyling</span>
         </div>
-        <nav className="kl-topbar-actions">
+        <nav className="kl-topbar-actions" aria-label={t("menu")}>
           {save.profiles.length > 1 && (
             <label className="kl-profile-switch">
               <span className="kl-visually-hidden">{t("switchProfile")}</span>
@@ -100,19 +100,21 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe,
                 key={m}
                 type="button"
                 aria-pressed={profile.settings.mode === m}
-                title={t(`${MODE_LABEL[m]}Hint` as never)}
                 onClick={() => updateProfile(profile.id, (p) => ({ ...p, settings: { ...p.settings, mode: m } }))}
               >
                 {t(MODE_LABEL[m])}
               </button>
             ))}
           </div>
-          <button className="kl-btn kl-btn-primary kl-btn-big" onClick={onPlay} autoFocus data-testid="continue">
-            {t("continueLearning")}
-          </button>
-          <button className="kl-btn kl-st-open" onClick={onSpeedTest} data-testid="speed-test">
-            {t("speedTest")}
-          </button>
+          <p className="kl-muted kl-small kl-mode-hint">{t(`${MODE_LABEL[profile.settings.mode]}Hint`)}</p>
+          <div className="kl-home-actions">
+            <button className="kl-btn kl-btn-primary kl-btn-big" onClick={onPlay} autoFocus data-testid="continue">
+              {t("continueLearning")}
+            </button>
+            <button className="kl-btn" onClick={onSpeedTest} data-testid="speed-test">
+              {t("speedTest")}
+            </button>
+          </div>
           <p className="kl-muted kl-small">
             {next ? t("nextKeys", { keys: next.map((c) => keyLabel(c, t)).join(" ") }) : t("allKeys")}
             {last && last.cpm !== null && (

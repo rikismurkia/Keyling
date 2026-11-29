@@ -124,8 +124,9 @@ export class SpeedTest {
     return n ? this.rawCorrect / n : null;
   }
 
+  /** `at` is wall-clock time (epoch ms); the test's own clock may be any monotonic source. */
   record(meta: { language: string; layoutId: string; at?: number }): SpeedTestRecord {
-    return scoreTest(this.results, this.durationMs, { ...meta, at: meta.at ?? this.finishedAt ?? Date.now() });
+    return scoreTest(this.results, this.durationMs, { ...meta, at: meta.at ?? Date.now() });
   }
 }
 

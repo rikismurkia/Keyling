@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { AVATARS, type Profile, type Settings } from "../../core/storage/model";
+import { AVATARS, SESSION_MINUTES, type Profile, type SaveData, type Settings } from "../../core/storage/model";
 import { PlayerCharacter } from "../../scene/Characters";
 import { exportSave, importSave } from "../../core/storage/storage";
 import { translator } from "../../i18n/strings";
@@ -36,14 +36,23 @@ export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: 
     URL.revokeObjectURL(a.href);
   };
 
+  // Importing replaces every profile on this device, so it asks first.
+  const [pendingImport, setPendingImport] = useState<SaveData | null>(null);
   const doImport = async (file: File) => {
     const data = importSave(await file.text());
+    if (fileRef.current) fileRef.current.value = "";
     if (!data) return setMessage(t("importFailed"));
-    replaceAll(data);
+    setMessage(null);
+    setPendingImport(data);
+  };
+  const confirmImport = () => {
+    if (!pendingImport) return;
+    replaceAll(pendingImport);
+    setPendingImport(null);
     setMessage(t("importDone"));
   };
 
-  const toggle = (key: "showKeyboard" | "showHands" | "sound" | "showRewards") => (
+  const toggle = (key: "showKeyboard" | "showHands" | "sound" | "showRewards" | "largeText") => (
     <label className="kl-switch">
       <input type="checkbox" checked={settings[key]} onChange={(e) => apply({ ...settings, [key]: e.target.checked })} />
       <span>{t(key)}</span>
@@ -132,6 +141,17 @@ export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: 
           {toggle("showHands")}
           {toggle("sound")}
           {toggle("showRewards")}
+          {toggle("largeText")}
+        </fieldset>
+        <fieldset className="kl-field">
+          <legend>{t("sessionLength")}</legend>
+          <div className="kl-segmented">
+            {SESSION_MINUTES.map((m) => (
+              <button type="button" key={m} aria-pressed={settings.sessionMinutes === m} onClick={() => apply({ ...settings, sessionMinutes: m })}>
+                {t("minutesShort", { n: m })}
+              </button>
+            ))}
+          </div>
         </fieldset>
         <fieldset className="kl-field">
           <legend>{t("reducedMotion")}</legend>
@@ -150,7 +170,16 @@ export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: 
             <button type="button" className="kl-btn" onClick={() => fileRef.current?.click()}>{t("importProgress")}</button>
             <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && void doImport(e.target.files[0])} />
           </div>
-          {message && <p role="status">{message}</p>}
+          {pendingImport && (
+            <div className="kl-confirm" role="alertdialog" aria-labelledby="imp-q" data-testid="import-confirm">
+              <p id="imp-q">{t("importConfirm", { n: pendingImport.profiles.length, names: pendingImport.profiles.map((p) => p.name).join(", ") })}</p>
+              <div className="kl-card-actions kl-left">
+                <button type="button" className="kl-btn kl-btn-danger" onClick={confirmImport}>{t("importYes")}</button>
+                <button type="button" className="kl-btn" onClick={() => setPendingImport(null)} autoFocus>{t("deleteProfileNo")}</button>
+              </div>
+            </div>
+          )}
+          <p role="status" className="kl-status">{message}</p>
         </fieldset>
         <div className="kl-card-actions">
           <button className="kl-btn kl-btn-primary" onClick={onDone} disabled={!compat.ok}>{t("done")}</button>

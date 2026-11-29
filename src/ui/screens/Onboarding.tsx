@@ -3,7 +3,7 @@ import { checkCompatibility } from "../../core/languages/compat";
 import { getLanguage } from "../../core/languages/languages";
 import { availableLayouts, getLayout } from "../../core/layouts/layouts";
 import { LEARNING_CONFIG, type Pace } from "../../core/learning/config";
-import { AVATARS, type Avatar, type ExerciseLanguageId, type Settings, type UiLanguage } from "../../core/storage/model";
+import { audienceDefaults, AVATARS, type Audience, type Avatar, type ExerciseLanguageId, type Settings, type UiLanguage } from "../../core/storage/model";
 import { PlayerCharacter } from "../../scene/Characters";
 import { translator } from "../../i18n/strings";
 import { createProfile, getState, newProfileSettings, setDeviceLanguage } from "../store";
@@ -14,13 +14,18 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<Avatar>("fox");
-  const [settings, setSettings] = useState<Settings>(newProfileSettings(ui));
+  const [settings, setSettings] = useState<Settings>({ ...newProfileSettings(ui), ...audienceDefaults("teen") });
   const [check, setCheck] = useState(false);
+  const [audience, setAudience] = useState<Audience>("teen");
+  const chooseAudience = (a: Audience) => {
+    setAudience(a);
+    setSettings((s) => ({ ...s, ...audienceDefaults(a) }));
+  };
 
   const chooseUi = (lang: UiLanguage) => {
     setUi(lang);
     setDeviceLanguage(lang);
-    setSettings((s) => ({ ...newProfileSettings(lang), pace: s.pace, uiLanguage: lang }));
+    setSettings((s) => ({ ...newProfileSettings(lang), pace: s.pace, sessionMinutes: s.sessionMinutes, largeText: s.largeText, uiLanguage: lang }));
   };
 
   const compat = checkCompatibility(getLayout(settings.layoutId), getLanguage(settings.exerciseLanguage));
@@ -95,6 +100,17 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
               if (compat.ok) createProfile(name.trim(), avatar, { ...settings, uiLanguage: ui }, check);
             }}
           >
+            <fieldset className="kl-field">
+              <legend>{t("audience")}</legend>
+              <div className="kl-segmented">
+                {(["child", "teen", "adult"] as const).map((a) => (
+                  <button type="button" key={a} aria-pressed={audience === a} onClick={() => chooseAudience(a)} data-testid={`audience-${a}`}>
+                    {t(`audience_${a}`)}
+                  </button>
+                ))}
+              </div>
+              <p className="kl-muted kl-small">{t("audienceHint")}</p>
+            </fieldset>
             <LearningChoices t={t} settings={settings} onChange={setSettings} />
             <fieldset className="kl-field">
               <legend>{t("startChoice")}</legend>
@@ -123,6 +139,8 @@ export function Onboarding({ onCancel }: { onCancel?: () => void }) {
     </main>
   );
 }
+
+const PACE_LABEL = { gentle: "paceGentle", calm: "paceCalm", steady: "paceSteady", swift: "paceSwift" } as const;
 
 /** Exercise language, layout and pace: shared by onboarding and settings. */
 export function LearningChoices({ t, settings, onChange }: { t: ReturnType<typeof translator>; settings: Settings; onChange: (s: Settings) => void }) {
@@ -167,13 +185,15 @@ export function LearningChoices({ t, settings, onChange }: { t: ReturnType<typeo
       <fieldset className="kl-field">
         <legend>{t("pace")}</legend>
         <div className="kl-segmented">
-          {(["calm", "steady", "swift"] as Pace[]).map((p) => (
+          {(Object.keys(LEARNING_CONFIG.paces) as Pace[]).map((p) => (
             <button type="button" key={p} aria-pressed={settings.pace === p} onClick={() => onChange({ ...settings, pace: p })}>
-              {t(p === "calm" ? "paceCalm" : p === "steady" ? "paceSteady" : "paceSwift")}
+              {t(PACE_LABEL[p])}
             </button>
           ))}
         </div>
-        <p className="kl-muted kl-small">{t("paceHint", { cpm: LEARNING_CONFIG.paces[settings.pace] })}</p>
+        <p className="kl-muted kl-small">
+          {t("paceHint", { cpm: LEARNING_CONFIG.paces[settings.pace], wpm: Math.round(LEARNING_CONFIG.paces[settings.pace] / 5) })}
+        </p>
       </fieldset>
     </>
   );

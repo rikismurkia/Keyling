@@ -61,3 +61,14 @@ describe("speed test", () => {
     ]);
   });
 });
+
+describe("record time", () => {
+  it("uses the wall clock, not the test's own clock", () => {
+    const t = new SpeedTest(["ab"]);
+    t.input("a", 100);
+    t.input("b", 200);
+    t.input(" ", 300);
+    const before = Date.now();
+    expect(t.record({ language: "lt", layoutId: "lt-numeric" }).at).toBeGreaterThanOrEqual(before);
+  });
+});
