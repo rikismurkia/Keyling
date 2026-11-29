@@ -21,6 +21,22 @@ export interface Settings {
   reducedMotion: "system" | "on" | "off";
   /** Achievements and cosmetic items; can be turned off entirely. */
   showRewards: boolean;
+  /** Length of one session in minutes of active typing. */
+  sessionMinutes: SessionMinutes;
+  /** Bigger interface text (young readers, low vision). */
+  largeText: boolean;
+}
+
+export const SESSION_MINUTES = [3, 5, 10] as const;
+export type SessionMinutes = (typeof SESSION_MINUTES)[number];
+
+/** Who is learning: only a shortcut for sensible starting settings. */
+export type Audience = "child" | "teen" | "adult";
+
+export function audienceDefaults(a: Audience): Pick<Settings, "pace" | "sessionMinutes" | "largeText"> {
+  if (a === "child") return { pace: "gentle", sessionMinutes: 3, largeText: true };
+  if (a === "teen") return { pace: "calm", sessionMinutes: 5, largeText: false };
+  return { pace: "steady", sessionMinutes: 5, largeText: false };
 }
 
 export const AVATARS = ["fox", "owl", "frog", "cat", "bear", "bunny"] as const;
@@ -67,6 +83,8 @@ export function defaultSettings(ui: UiLanguage): Settings {
     sound: true,
     reducedMotion: "system",
     showRewards: true,
+    sessionMinutes: 5,
+    largeText: false,
   };
 }
 

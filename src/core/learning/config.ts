@@ -42,7 +42,7 @@ export const LEARNING_CONFIG = {
   recentSegments: 4,
 
   /** Target paces players can choose, in correct characters per minute. */
-  paces: { calm: 80, steady: 120, swift: 175 },
+  paces: { gentle: 50, calm: 80, steady: 120, swift: 175 },
 } as const;
 
 export type Pace = keyof typeof LEARNING_CONFIG.paces;

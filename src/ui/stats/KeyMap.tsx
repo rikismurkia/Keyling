@@ -23,7 +23,7 @@ export function KeyMap({ layout, heat, t, ui }: { layout: Layout; heat: KeyHeat[
     ` · ${h.attempts}×`;
   return (
     <div className="kl-keymap">
-      <div className="kl-keyboard kl-keyboard-heat" role="img" aria-label={heat.map(describe).join("; ")} data-testid="keymap">
+      <div className="kl-keyboard kl-keyboard-heat" role="img" aria-label={t("keyMapTitle")} data-testid="keymap">
         {layout.keys.map((k) => {
           const h = k.base !== undefined ? byChar.get(k.base) : undefined;
           const caption = k.label ?? (k.base && k.base.toLowerCase() !== k.base.toUpperCase() ? k.base.toUpperCase() : k.base ?? "");
@@ -53,8 +53,25 @@ export function KeyMap({ layout, heat, t, ui }: { layout: Layout; heat: KeyHeat[
           <span>{t("keyMapLegendBad")}</span>
           <i className="is-none" /> <span>{t("keyMapNoData")}</span>
         </span>
-        <span className="kl-keymap-info" aria-live="polite">{hover ? describe(hover) : " "}</span>
+        <span className="kl-keymap-info">{hover ? describe(hover) : " "}</span>
       </div>
+      {heat.length > 0 && (
+        <details className="kl-chart-table">
+          <summary>{t("chartTable")}</summary>
+          <table>
+            <tbody>
+              {[...heat].sort((a, b) => a.accuracy - b.accuracy).map((h) => (
+                <tr key={h.char}>
+                  <th scope="row">{keyLabel(h.char, t)}</th>
+                  <td>{formatPercent(h.accuracy, ui)}</td>
+                  <td>{h.ms !== null ? `${Math.round(h.ms)} ms` : "–"}</td>
+                  <td>{h.attempts}×</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
     </div>
   );
 }

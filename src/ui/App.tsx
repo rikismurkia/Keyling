@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SessionReport } from "../core/game/session";
-import { translator } from "../i18n/strings";
+import { translator, type StringKey } from "../i18n/strings";
 import { GameScreen } from "./game/GameScreen";
 import type { GameController } from "./game/controller";
 import { Home } from "./screens/Home";
@@ -13,9 +13,14 @@ import { Wardrobe } from "./screens/Wardrobe";
 import { SpeedTestScreen } from "./screens/SpeedTestScreen";
 import { StatsScreen } from "./screens/StatsScreen";
 import { LeaderboardScreen } from "./screens/LeaderboardScreen";
-import { activeProfile, updateProfile, useSave } from "./store";
+import { activeProfile, updateProfile, useSave, useSaveOk } from "./store";
 
 type Screen = "home" | "game" | "results" | "settings" | "newProfile" | "wardrobe" | "speedTest" | "stats" | "leaderboard";
+
+const SCREEN_TITLE: Record<Screen, StringKey | null> = {
+  home: null, game: "continueLearning", results: "sessionDone", settings: "settingsTitle", newProfile: null,
+  wardrobe: "wardrobeTitle", speedTest: "speedTestTitle", stats: "statsTitle", leaderboard: "leaderboardTitle",
+};
 
 function usePrefersReducedMotion(): boolean {
   const query = "(prefers-reduced-motion: reduce)";
@@ -31,6 +36,23 @@ function usePrefersReducedMotion(): boolean {
 }
 
 export function App() {
+  const saveOk = useSaveOk();
+  const ui = useSave().deviceUiLanguage;
+  const p = activeProfile(useSave());
+  const t = translator(p?.settings.uiLanguage ?? ui);
+  return (
+    <>
+      <Screens />
+      {!saveOk && (
+        <div className="kl-banner kl-banner-top" role="alert" data-testid="save-failed">
+          <span>{t("saveFailed")}</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Screens() {
   const save = useSave();
   const profile = activeProfile(save);
   const [screen, setScreen] = useState<Screen>("home");
@@ -43,10 +65,27 @@ export function App() {
   const pref = profile?.settings.reducedMotion ?? "system";
   const reducedMotion = pref === "on" || (pref === "system" && systemReduced);
 
+  const largeText = profile?.settings.largeText ?? false;
+
   useEffect(() => {
     document.documentElement.lang = ui;
     document.documentElement.dataset.motion = reducedMotion ? "reduced" : "full";
-  }, [ui, reducedMotion]);
+    document.documentElement.dataset.text = largeText ? "large" : "normal";
+  }, [ui, reducedMotion, largeText]);
+
+  // The tab title follows the screen, so screen readers and the history say where you are.
+  const titleKey = !profile || screen === "newProfile" ? null : SCREEN_TITLE[screen];
+  useEffect(() => {
+    document.title = titleKey ? `${t(titleKey)} · Keyling` : "Keyling";
+  });
+
+  // Esc leaves the read-only screens (the game uses Esc for pause).
+  useEffect(() => {
+    if (!["stats", "leaderboard", "wardrobe"].includes(screen)) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setScreen("home");
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [screen]);
 
   const onResults = useCallback((c: GameController) => {
     setReport(c.view.report);

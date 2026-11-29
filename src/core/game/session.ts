@@ -10,7 +10,7 @@ import type { TypingRun } from "./typingRun";
 
 /** Seconds a segment should take at the player's typical pace. */
 export const SEGMENT_SECONDS = 45;
-/** Default session length in active seconds. */
+/** Default session length in active seconds (the player can choose 3, 5 or 10 minutes). */
 export const SESSION_SECONDS = 5 * 60;
 
 export interface SegmentPlan {

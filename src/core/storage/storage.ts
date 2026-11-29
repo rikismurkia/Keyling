@@ -4,7 +4,8 @@ import type { KeyStat } from "../learning/keyStats";
 import type { LayoutProgress } from "../learning/progress";
 import { readRewards } from "../rewards/rewards";
 import { readTests } from "../speedtest/speedTest";
-import { AVATARS, defaultSettings, emptySave, SAVE_VERSION, type Profile, type SaveData, type Settings } from "./model";
+import type { SessionSummary } from "../game/session";
+import { AVATARS, defaultSettings, emptySave, SAVE_VERSION, SESSION_MINUTES, type Profile, type SaveData, type SessionMinutes, type Settings } from "./model";
 
 export const STORAGE_KEY = "keyling:save";
 const BACKUP_PREFIX = "keyling:backup:";
@@ -68,13 +69,35 @@ function readSettings(v: unknown, ui: "lt" | "en"): Settings {
     uiLanguage: oneOf(v.uiLanguage, ["lt", "en"] as const, d.uiLanguage),
     exerciseLanguage: oneOf(v.exerciseLanguage, ["lt", "en"] as const, d.exerciseLanguage),
     layoutId: oneOf(v.layoutId, layoutIds, d.layoutId),
-    pace: oneOf(v.pace, ["calm", "steady", "swift"] as const, d.pace),
+    pace: oneOf(v.pace, ["gentle", "calm", "steady", "swift"] as const, d.pace),
     mode: oneOf(v.mode, ["learning", "calm", "challenge"] as const, d.mode),
     showKeyboard: bool(v.showKeyboard, d.showKeyboard),
     showHands: bool(v.showHands, d.showHands),
     sound: bool(v.sound, d.sound),
     reducedMotion: oneOf(v.reducedMotion, ["system", "on", "off"] as const, d.reducedMotion),
     showRewards: bool(v.showRewards, d.showRewards),
+    sessionMinutes: SESSION_MINUTES.includes(v.sessionMinutes as SessionMinutes) ? (v.sessionMinutes as SessionMinutes) : d.sessionMinutes,
+    largeText: bool(v.largeText, d.largeText),
+  };
+}
+
+/** Anything earlier is not a real date (2001-09-09). */
+const MIN_EPOCH = 1e12;
+
+function readSession(v: unknown): SessionSummary | null {
+  if (!isObj(v) || typeof v.at !== "number" || !Number.isFinite(v.at) || typeof v.layoutId !== "string") return null;
+  return {
+    at: v.at,
+    layoutId: v.layoutId,
+    exerciseLanguage: str(v.exerciseLanguage, "lt"),
+    mode: str(v.mode, "learning"),
+    activeMs: Math.max(0, num(v.activeMs, 0)),
+    correct: Math.max(0, Math.floor(num(v.correct, 0))),
+    wrong: Math.max(0, Math.floor(num(v.wrong, 0))),
+    accuracy: numOrNull(v.accuracy),
+    cpm: numOrNull(v.cpm),
+    activeKeyCount: Math.max(0, Math.floor(num(v.activeKeyCount, 0))),
+    unlocked: Array.isArray(v.unlocked) ? v.unlocked.filter((c): c is string => typeof c === "string") : [],
   };
 }
 
@@ -88,20 +111,22 @@ function readProfile(v: unknown, ui: "lt" | "en"): Profile | null {
     }
   }
   const sessions = Array.isArray(v.sessions)
-    ? v.sessions.filter((s) => isObj(s) && typeof s.at === "number" && typeof s.layoutId === "string").slice(-200)
+    ? v.sessions.map(readSession).filter((s): s is SessionSummary => s !== null).slice(-200)
     : [];
+  const createdAt = num(v.createdAt, Date.now());
   return {
     id: v.id,
     name: str(v.name, "").slice(0, 24) || "?",
     avatar: oneOf(v.avatar, AVATARS, "fox"),
-    createdAt: num(v.createdAt, Date.now()),
+    createdAt,
     introDone: bool(v.introDone, false),
     placementPending: bool(v.placementPending, false),
     settings: readSettings(v.settings, ui),
     progress,
-    sessions: sessions as unknown as Profile["sessions"],
+    sessions,
     rewards: readRewards(v.rewards),
-    speedTests: readTests(v.speedTests),
+    // Early versions stored the test time as milliseconds since page load: place those just after the profile was made.
+    speedTests: readTests(v.speedTests).map((t) => (t.at < MIN_EPOCH ? { ...t, at: createdAt + t.at } : t)),
   };
 }
 
