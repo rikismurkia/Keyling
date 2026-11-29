@@ -26,6 +26,7 @@ function profile(id: string): Profile {
     progress: { "us-qwerty": p },
     sessions: [],
     rewards: { ...emptyRewards(), earned: ["firstSegment"], equipped: { hat: "leaf", palette: null, monster: null } },
+    speedTests: [{ at: 5, language: "lt", layoutId: "us-qwerty", durationMs: 60000, wpm: 40, cpm: 200, accuracy: 0.97, keysCorrect: 200, keysWrong: 6, wordsCorrect: 38, wordsWrong: 2 }],
   };
 }
 

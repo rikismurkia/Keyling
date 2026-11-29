@@ -20,8 +20,9 @@ export function stageName(t: Translator, unlocked: string[], order: string[][]):
   return t("stageReach");
 }
 
-export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe }: {
+export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe, onSpeedTest, onStats, onLeaderboard }: {
   profile: Profile; t: Translator; onPlay: () => void; onSettings: () => void; onNewProfile: () => void; onWardrobe: () => void;
+  onSpeedTest: () => void; onStats: () => void; onLeaderboard: () => void;
 }) {
   const rewardsOn = profile.settings.showRewards;
   const eq = rewardsOn ? profile.rewards.equipped : { hat: null, palette: null, monster: null };
@@ -59,6 +60,8 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe 
               {t("wardrobe")} <span className="kl-badge">{profile.rewards.earned.length}</span>
             </button>
           )}
+          <button className="kl-btn kl-btn-ghost" onClick={onStats} data-testid="stats">{t("stats")}</button>
+          <button className="kl-btn kl-btn-ghost" onClick={onLeaderboard} data-testid="leaderboard-btn">{t("leaderboard")}</button>
           <button className="kl-btn kl-btn-ghost" onClick={onNewProfile}>{t("newProfile")}</button>
           <button className="kl-btn kl-btn-ghost" onClick={onSettings}>{t("settings")}</button>
         </nav>
@@ -106,6 +109,9 @@ export function Home({ profile, t, onPlay, onSettings, onNewProfile, onWardrobe 
           </div>
           <button className="kl-btn kl-btn-primary kl-btn-big" onClick={onPlay} autoFocus data-testid="continue">
             {t("continueLearning")}
+          </button>
+          <button className="kl-btn kl-st-open" onClick={onSpeedTest} data-testid="speed-test">
+            {t("speedTest")}
           </button>
           <p className="kl-muted kl-small">
             {next ? t("nextKeys", { keys: next.map((c) => keyLabel(c, t)).join(" ") }) : t("allKeys")}
