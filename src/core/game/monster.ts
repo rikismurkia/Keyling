@@ -3,13 +3,13 @@
  * (number of blocks destroyed), the monster at `position` behind it.
  *
  * Design rules:
- * - Base speed is set once per segment from the player's typical pace. Inside
- *   a segment it only drifts slowly and within ±15 %, so a faster typist truly
- *   pulls ahead (no constant rubber banding).
+ * - Base speed is set once per segment from the player's typical pace. In
+ *   learning mode it drifts slowly inside a segment, within ±15 %, so a faster
+ *   typist truly pulls ahead (no constant rubber banding).
  * - Learning mode: mistakes and introducing new keys slow the monster; when it
  *   gets close it brakes softly; a catch is a playful bump plus a short breather,
  *   never lost progress.
- * - Challenge mode: a catch ends the attempt.
+ * - Challenge mode: the speed never changes inside a segment; a catch ends the attempt.
  * - Calm mode: the monster strolls along at a fixed distance and never chases.
  */
 export type GameMode = "learning" | "calm" | "challenge";
@@ -49,8 +49,9 @@ export class MonsterPacer {
   onCorrect(playerRecentRate: number | null): void {
     this.player += 1;
     this.assist *= 0.85;
-    if (playerRecentRate !== null && this.opts.mode !== "calm") {
-      const want = playerRecentRate * (this.opts.mode === "challenge" ? 0.9 : 0.8);
+    // Only learning mode follows the player. In challenge the pace is fixed for the whole segment.
+    if (playerRecentRate !== null && this.opts.mode === "learning") {
+      const want = playerRecentRate * 0.8;
       const lo = this.baseRate * 0.85;
       const hi = this.baseRate * 1.15;
       const target = Math.min(hi, Math.max(lo, want));

@@ -130,6 +130,28 @@ describe("MonsterPacer", () => {
     for (let i = 0; i < 1000; i++) expect(m.update(16)).toBeNull();
   });
 
+  it("challenge mode keeps a constant pace however fast or slowly the player types", () => {
+    for (const rate of [0.5, 2, 9]) {
+      const m = new MonsterPacer({ mode: "challenge", baseRate: 2, startGap: 50 });
+      for (let i = 0; i < 40; i++) m.onCorrect(rate);
+      expect(m.speed).toBe(2);
+      const before = m.position;
+      for (let i = 0; i < 10; i++) m.update(100);
+      expect(m.position - before).toBeCloseTo(2, 5);
+      expect(m.player).toBe(40);
+    }
+  });
+
+  it("learning mode still drifts towards the player, within 15 %", () => {
+    const fast = new MonsterPacer({ mode: "learning", baseRate: 2 });
+    const slow = new MonsterPacer({ mode: "learning", baseRate: 2 });
+    for (let i = 0; i < 80; i++) { fast.onCorrect(9); slow.onCorrect(0.5); }
+    expect(fast.speed).toBeGreaterThan(2.2);
+    expect(fast.speed).toBeLessThanOrEqual(2.3);
+    expect(slow.speed).toBeLessThan(1.8);
+    expect(slow.speed).toBeGreaterThanOrEqual(1.7);
+  });
+
   it("challenge mode ends on catch", () => {
     const m = new MonsterPacer({ mode: "challenge", baseRate: 3, startGap: 1 });
     let ev = null;
