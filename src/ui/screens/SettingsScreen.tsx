@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import type { Profile, Settings } from "../../core/storage/model";
+import { AVATARS, type Profile, type Settings } from "../../core/storage/model";
+import { PlayerCharacter } from "../../scene/Characters";
 import { exportSave, importSave } from "../../core/storage/storage";
 import { translator } from "../../i18n/strings";
-import { getState, replaceAll, updateProfile } from "../store";
+import { deleteProfile, getState, replaceAll, updateProfile } from "../store";
 import { LearningChoices } from "./Onboarding";
 import { checkCompatibility } from "../../core/languages/compat";
 import { getLayout } from "../../core/layouts/layouts";
@@ -13,6 +14,9 @@ export const MODE_LABEL = { learning: "modeLearning", calm: "modeCalm", challeng
 export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: () => void }) {
   const [settings, setSettings] = useState<Settings>(profile.settings);
   const [message, setMessage] = useState<string | null>(null);
+  const [name, setName] = useState(profile.name);
+  const [avatar, setAvatar] = useState(profile.avatar);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const t = translator(settings.uiLanguage);
   const compat = checkCompatibility(getLayout(settings.layoutId), getLanguage(settings.exerciseLanguage));
@@ -50,6 +54,53 @@ export function SettingsScreen({ profile, onDone }: { profile: Profile; onDone: 
     <main className="kl-page">
       <div className="kl-card kl-card-wide">
         <h1>{t("settingsTitle")}</h1>
+        <fieldset className="kl-field" data-testid="profile-section">
+          <legend>{t("profileSection")}</legend>
+          <label className="kl-field">
+            <span>{t("yourName")}</span>
+            <input
+              className="kl-input"
+              value={name}
+              maxLength={24}
+              onChange={(e) => {
+                setName(e.target.value);
+                const v = e.target.value.trim();
+                if (v) updateProfile(profile.id, (p) => ({ ...p, name: v }));
+              }}
+            />
+          </label>
+          <div className="kl-avatars" role="group" aria-label={t("chooseAvatar")}>
+            {AVATARS.map((a) => (
+              <button
+                type="button"
+                key={a}
+                className="kl-avatar"
+                aria-pressed={avatar === a}
+                onClick={() => {
+                  setAvatar(a);
+                  updateProfile(profile.id, (p) => ({ ...p, avatar: a }));
+                }}
+              >
+                <PlayerCharacter avatar={a} mood="idle" size={48} />
+                <span>{t(`avatar_${a}`)}</span>
+              </button>
+            ))}
+          </div>
+          {!confirmDelete ? (
+            <div className="kl-card-actions kl-left">
+              <button type="button" className="kl-btn kl-btn-danger" onClick={() => setConfirmDelete(true)}>{t("deleteProfile")}</button>
+            </div>
+          ) : (
+            <div className="kl-confirm" role="alertdialog" aria-labelledby="del-q">
+              <p id="del-q">{t("deleteProfileConfirm", { name: profile.name })}</p>
+              <p className="kl-muted kl-small">{t("deleteProfileHint")}</p>
+              <div className="kl-card-actions kl-left">
+                <button type="button" className="kl-btn kl-btn-danger" onClick={() => { deleteProfile(profile.id); onDone(); }}>{t("deleteProfileYes")}</button>
+                <button type="button" className="kl-btn" onClick={() => setConfirmDelete(false)} autoFocus>{t("deleteProfileNo")}</button>
+              </div>
+            </div>
+          )}
+        </fieldset>
         <fieldset className="kl-field">
           <legend>{t("uiLanguage")}</legend>
           <div className="kl-segmented">

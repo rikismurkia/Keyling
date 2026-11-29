@@ -33,6 +33,7 @@ Jei Playwright naršyklė įdiegta ne standartinėje vietoje, nurodykite ją: `P
 - 3 etapas: žodžių kelias (grupelės → pseudožodžiai pagal kalbos raidžių poras → vis daugiau tikrų LT/EN žodžių), skyryba žodžių gale, didžiosios raidės kaip atskirai mokomas „Shift“ žingsnis, trys režimai (mokymasis, ramus, iššūkis) su greitu pasirinkimu pradžios ekrane.
 - 4 etapas: pasiekimai ir kosmetiniai apdovanojimai (aksesuarai, personažo ir monstro spalvos), Spinta, galimybė viską išjungti nustatymuose.
 - 1 minutės greičio testas (WPM), statistika su grafikais ir klavišų žemėlapiu, sesijų istorija, rekordų lentelė tarp profilių.
+- Įdiegiama kaip programėlė (PWA) ir veikia be interneto; profilio vardo, avataro keitimas ir trynimas nustatymuose.
 
 ## Kur kas konfigūruojama
 
