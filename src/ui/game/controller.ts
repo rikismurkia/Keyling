@@ -172,6 +172,9 @@ export class GameController {
       this.plan = planSegment(this.progress, this.order, this.layout, this.words, this.targetMs, randomSeed(), newKeys);
     }
     this.run = new TypingRun(this.plan.blocks, this.clock.now());
+    // The last key of the previous segment was released while a dialog had focus:
+    // forget it, or the first press of that key here would count as "still held".
+    this.normalizer.reset();
     const mode = this.profile.settings.mode;
     this.monster = new MonsterPacer({ mode, baseRate: baseRateFor(mode, typicalCpm(this.progress)), newKeys: newKeys.length > 0 });
     this.meter.reset();
@@ -201,6 +204,7 @@ export class GameController {
   /** Start typing after the new-key introduction. */
   begin() {
     if (this.view.phase !== "intro") return;
+    this.normalizer.reset();
     this.clock.start();
     this.run.markBreak(this.clock.now());
     this.lastTick = null;
@@ -239,6 +243,12 @@ export class GameController {
 
   keyup(e: { code: string; key: string }) {
     this.normalizer.keyup(e);
+  }
+
+  /** Focus left the play area: key releases can no longer be seen, so forget held keys. */
+  blur() {
+    this.normalizer.reset();
+    this.pause("blur");
   }
 
   /** Text from a finished dead-key / IME composition. */
@@ -313,6 +323,7 @@ export class GameController {
 
   resume() {
     if (this.view.phase !== "paused") return;
+    this.normalizer.reset();
     this.clock.start();
     this.run.markBreak(this.clock.now());
     this.lastTick = null;
@@ -327,6 +338,7 @@ export class GameController {
 
   private finishSegment(caught = false) {
     this.clock.stop();
+    this.normalizer.reset();
     const out =
       this.content === "sentences"
         ? completePracticeSegment(this.progress, this.run, Date.now())
