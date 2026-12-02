@@ -114,6 +114,10 @@ button, input, select { font: inherit; color: inherit; }
 .kl-switch input { width: 20px; height: 20px; accent-color: var(--accent); }
 .kl-notice { background: #fff4d9; border: 2px solid #f0d9a0; border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
 .kl-notice p { margin: 0 0 8px; }
+.kl-layout-chip { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--accent); background: var(--accent-soft); }
+.kl-layout-chip svg { width: 28px; height: 28px; flex: none; color: var(--accent); }
+.kl-layout-chip span { display: grid; gap: 2px; }
+.kl-layout-chip small { color: var(--ink-soft); }
 
 /* ---------- onboarding / home ---------- */
 .kl-brand { display: flex; gap: 16px; align-items: center; margin-bottom: 20px; }

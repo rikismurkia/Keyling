@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { checkCompatibility } from "../../core/languages/compat";
 import { getLanguage } from "../../core/languages/languages";
-import { availableLayouts, getLayout } from "../../core/layouts/layouts";
+import { getLayout, layoutForLanguage, layoutsFor } from "../../core/layouts/layouts";
+import { KeyboardIcon } from "../icons";
 import { LEARNING_CONFIG, type Pace } from "../../core/learning/config";
 import { audienceDefaults, AVATARS, type Audience, type Avatar, type ExerciseLanguageId, type Look, type Settings, type UiLanguage } from "../../core/storage/model";
 import { PlayerCharacter } from "../../scene/Characters";
@@ -149,14 +150,22 @@ const PACE_LABEL = { gentle: "paceGentle", calm: "paceCalm", steady: "paceSteady
 
 /** Exercise language, layout and pace: shared by onboarding and settings. */
 export function LearningChoices({ t, settings, onChange }: { t: ReturnType<typeof translator>; settings: Settings; onChange: (s: Settings) => void }) {
-  const compat = checkCompatibility(getLayout(settings.layoutId), getLanguage(settings.exerciseLanguage));
+  const layout = getLayout(settings.layoutId);
+  const compat = checkCompatibility(layout, getLanguage(settings.exerciseLanguage));
+  const layouts = layoutsFor(settings.exerciseLanguage);
   return (
     <>
       <fieldset className="kl-field">
         <legend>{t("exerciseLanguage")}</legend>
-        <div className="kl-segmented">
+        <div className="kl-segmented" data-testid="exercise-language">
           {(["lt", "en"] as ExerciseLanguageId[]).map((l) => (
-            <button type="button" key={l} aria-pressed={settings.exerciseLanguage === l} onClick={() => onChange({ ...settings, exerciseLanguage: l })}>
+            <button
+              type="button"
+              key={l}
+              aria-pressed={settings.exerciseLanguage === l}
+              // The layout follows the language: Lithuanian exercises never run on a US layout, nor the reverse.
+              onClick={() => onChange({ ...settings, exerciseLanguage: l, layoutId: layoutForLanguage(l, settings.layoutId) })}
+            >
               {l === "lt" ? t("langLt") : t("langEn")}
             </button>
           ))}
@@ -164,26 +173,31 @@ export function LearningChoices({ t, settings, onChange }: { t: ReturnType<typeo
       </fieldset>
       <fieldset className="kl-field">
         <legend>{t("keyboardLayout")}</legend>
-        <div className="kl-options">
-          {availableLayouts().map((l) => (
-            <label key={l.id} className="kl-option">
-              <input type="radio" name="layout" checked={settings.layoutId === l.id} onChange={() => onChange({ ...settings, layoutId: l.id })} />
-              <span>
-                <strong>{l.name}</strong>
-                <small>{l.variant}</small>
-              </span>
-            </label>
-          ))}
-        </div>
-        <p className="kl-muted kl-small">{t("layoutHint")}</p>
+        {layouts.length > 1 ? (
+          <div className="kl-options">
+            {layouts.map((l) => (
+              <label key={l.id} className="kl-option">
+                <input type="radio" name="layout" checked={settings.layoutId === l.id} onChange={() => onChange({ ...settings, layoutId: l.id })} />
+                <span>
+                  <strong>{l.name}</strong>
+                  <small>{l.variant}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        ) : (
+          <div className="kl-layout-chip" data-testid="layout-chip">
+            <KeyboardIcon />
+            <span>
+              <strong>{layout.name}</strong>
+              <small>{layout.variant}</small>
+            </span>
+          </div>
+        )}
+        <p className="kl-muted kl-small">{t("layoutFollowsLanguage")}</p>
         {!compat.ok && (
           <div className="kl-notice" role="status">
             <p>{t("incompatible", { chars: compat.missing.join(" ") })}</p>
-            {compat.suggestions[0] && (
-              <button type="button" className="kl-btn kl-btn-small" onClick={() => onChange({ ...settings, layoutId: compat.suggestions[0]! })}>
-                {t("useLayout", { layout: getLayout(compat.suggestions[0]).name })}
-              </button>
-            )}
           </div>
         )}
       </fieldset>

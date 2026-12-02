@@ -31,6 +31,16 @@ function profile(id: string): Profile {
 }
 
 describe("storage", () => {
+  it("repairs a save that paired exercises with the other language's layout", () => {
+    const p = profile("a");
+    // Older versions allowed Lithuanian exercises on the US layout: the layout (and its progress) wins.
+    const bad = { ...p, settings: { ...p.settings, exerciseLanguage: "lt", layoutId: "us-qwerty" } };
+    const { data } = parseSave(JSON.stringify({ ...emptySave("lt"), activeProfileId: "a", profiles: [bad] }));
+    expect(data.profiles[0]!.settings.layoutId).toBe("us-qwerty");
+    expect(data.profiles[0]!.settings.exerciseLanguage).toBe("en");
+    expect(data.profiles[0]!.progress["us-qwerty"]).toBeDefined();
+  });
+
   it("restores a saved session exactly", () => {
     const store = memory();
     const data: SaveData = { ...emptySave("lt"), activeProfileId: "a", profiles: [profile("a")] };
