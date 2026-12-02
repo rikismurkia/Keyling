@@ -65,10 +65,13 @@ function readSettings(v: unknown, ui: "lt" | "en"): Settings {
   const d = defaultSettings(ui);
   if (!isObj(v)) return d;
   const layoutIds = LAYOUTS.map((l) => l.id);
+  const layoutId = oneOf(v.layoutId, layoutIds, d.layoutId);
   return {
     uiLanguage: oneOf(v.uiLanguage, ["lt", "en"] as const, d.uiLanguage),
-    exerciseLanguage: oneOf(v.exerciseLanguage, ["lt", "en"] as const, d.exerciseLanguage),
-    layoutId: oneOf(v.layoutId, layoutIds, d.layoutId),
+    // Exercises always match the layout: older saves could pair English exercises with a
+    // Lithuanian layout (or the reverse). The layout keeps its progress, the language follows it.
+    exerciseLanguage: LAYOUTS.find((l) => l.id === layoutId)!.language,
+    layoutId,
     pace: oneOf(v.pace, ["gentle", "calm", "steady", "swift"] as const, d.pace),
     mode: oneOf(v.mode, ["learning", "calm", "challenge"] as const, d.mode),
     showKeyboard: bool(v.showKeyboard, d.showKeyboard),

@@ -88,15 +88,20 @@ test("changing the interface language keeps progress", async ({ page }) => {
   expect(k.f.attempts + k.j.attempts + (k[" "]?.attempts ?? 0)).toBe(12);
 });
 
-test("Lithuanian exercises on US QWERTY explain the mismatch", async ({ page }) => {
+test("the exercise language picks the matching keyboard layout", async ({ page }) => {
   await page.goto("/");
   await page.locator("input.kl-input").fill("Jonas");
   await page.locator("form button[type=submit]").click();
-  await page.getByLabel(/US QWERTY/).check();
-  await expect(page.getByRole("status")).toContainText("ą");
-  await expect(page.locator("form button[type=submit]")).toBeDisabled();
-  await page.getByRole("button", { name: /Naudoti/ }).click();
-  await expect(page.locator("form button[type=submit]")).toBeEnabled();
+  // Lithuanian exercises: only the Lithuanian layout, no way to pick US QWERTY.
+  await expect(page.getByTestId("layout-chip")).toContainText("Lietuvių (numerinė)");
+  await expect(page.getByLabel(/US QWERTY/)).toHaveCount(0);
+  await page.getByTestId("exercise-language").getByRole("button", { name: "Anglų" }).click();
+  await expect(page.getByTestId("layout-chip")).toContainText("US QWERTY");
+  await page.locator("form button[type=submit]").click();
+  await page.locator(".kl-intro button.kl-btn-primary").click();
+  await page.getByTestId("play-area").waitFor();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("keyling:save")!));
+  expect(saved.profiles[0].settings).toMatchObject({ exerciseLanguage: "en", layoutId: "us-qwerty" });
 });
 
 test("the mistake bar fills with wrong keys, then the monster catches up", async ({ page }) => {

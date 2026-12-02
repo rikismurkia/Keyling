@@ -6,6 +6,7 @@ export const usQwerty: Layout = {
   name: "US QWERTY",
   variant: "English (US), ANSI",
   geometry: "ansi",
+  language: "en",
   status: "verified",
   source: "xkb symbols/us \"basic\"; Windows \"US\" (KBDUS)",
   keys: buildAnsiKeys(US_CHARS),
@@ -24,6 +25,7 @@ export const ltNumeric: Layout = {
   name: "Lietuvių (numerinė)",
   variant: "Lithuanian numeric: Windows \"Lithuanian\", Linux xkb lt (basic), ANSI",
   geometry: "ansi",
+  language: "lt",
   status: "verified",
   source: "xkb symbols/lt \"basic\" (Rimas Kudelis, 2010 revision)",
   keys: buildAnsiKeys({
@@ -59,6 +61,20 @@ export const LAYOUTS: readonly Layout[] = [usQwerty, ltNumeric];
 /** Layouts that may be shown to players. Drafts stay hidden until verified. */
 export function availableLayouts(): Layout[] {
   return LAYOUTS.filter((l) => l.status === "verified");
+}
+
+/** Verified layouts for an exercise language, the default one first. */
+export function layoutsFor(language: "lt" | "en"): Layout[] {
+  return availableLayouts().filter((l) => l.language === language);
+}
+
+/**
+ * The layout to use with an exercise language: the current one when it belongs
+ * to that language, otherwise the language's default layout.
+ */
+export function layoutForLanguage(language: "lt" | "en", currentId?: string): string {
+  const options = layoutsFor(language);
+  return options.find((l) => l.id === currentId)?.id ?? options[0]!.id;
 }
 
 export function getLayout(id: string): Layout {

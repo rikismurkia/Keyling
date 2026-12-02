@@ -3,24 +3,35 @@ import { finishSegment, onboard } from "./helpers";
 
 const KEYS: Record<string, string> = { " ": "Space", ",": "Comma", ".": "Period", "/": "Slash", ";": "Semicolon" };
 
+const LT_CODES: Record<string, string> = { ą: "Digit1", č: "Digit2", ę: "Digit3", ė: "Digit4", į: "Digit5", š: "Digit6", ų: "Digit7", ū: "Digit8", ž: "Equal" };
+
+/** Lithuanian letters: the test keyboard is US, so send the key value the LT layout would produce. */
+async function pressLt(page: Page, c: string) {
+  const code = LT_CODES[c.toLowerCase()] ?? "";
+  await page.getByTestId("play-area").evaluate((el, [key, code, shift]) => {
+    for (const type of ["keydown", "keyup"]) el.dispatchEvent(new KeyboardEvent(type, { key, code, shiftKey: shift === "1", bubbles: true }));
+  }, [c, code, c !== c.toLowerCase() ? "1" : "0"] as const);
+}
+
 async function typeBlock(page: Page): Promise<boolean> {
   const el = page.locator(".kl-block.is-current span");
   if (!(await el.count())) return false;
   const c = ((await el.textContent()) ?? "").replace("␣", " ");
   if (KEYS[c]) await page.keyboard.press(KEYS[c]!);
   else if (/\d/.test(c)) await page.keyboard.press(`Digit${c}`);
+  else if (/[^\x00-\x7f]/.test(c)) await pressLt(page, c);
   else if (c !== c.toLowerCase()) await page.keyboard.press(`Shift+Key${c}`);
   else await page.keyboard.press(`Key${c.toUpperCase()}`);
   return true;
 }
 
-/** Everything before the digits unlocked and mastered, English exercises on the chosen layout. */
+/** Everything before the digits unlocked and mastered; exercises in the layout's own language. */
 async function seedBeforeNumbers(page: Page) {
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("keyling:save")!);
     const pr = s.profiles[0];
-    pr.settings.exerciseLanguage = "en";
-    const unlocked = [..."fj dkslaghiertuonvmcwybp", ";", "⇧", ",", ".", "x", "q", "z", "/"];
+    const lt = pr.settings.layoutId === "lt-numeric";
+    const unlocked = [..."fj dkslaghiertuonvmcwybp", ";", ...(lt ? [..."ėšųūįąžčę"] : []), "⇧", ",", ".", "x", "q", "z", "/"];
     const good = { attempts: 60, firstTryCorrect: 60, misses: 0, recent: Array(20).fill(1), smoothedMs: 150, timedSamples: 50, reactionMs: null, lastPracticed: 0, stableSegments: 4, introducedAt: -100 };
     pr.progress[pr.settings.layoutId] = { layoutId: pr.settings.layoutId, unlocked, keys: Object.fromEntries(unlocked.map((c) => [c, good])), segmentCount: 40, recentCpm: [300] };
     localStorage.setItem("keyling:save", JSON.stringify(s));
