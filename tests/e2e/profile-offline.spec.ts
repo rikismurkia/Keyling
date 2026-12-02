@@ -63,3 +63,31 @@ test("the game is installable and opens offline", async ({ page, context }) => {
   await expect(page.locator("input.kl-input")).toBeVisible();
   await context.setOffline(false);
 });
+
+test("the top bar reaches every screen and switches players without scrolling", async ({ page }) => {
+  await onboard(page, { name: "Ona" });
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("keyling:save")!);
+    s.profiles.push({ ...s.profiles[0], id: "p2", name: "Jonas", avatar: "robot" });
+    localStorage.setItem("keyling:save", JSON.stringify(s));
+  });
+  await page.reload();
+  await page.getByTestId("continue").waitFor();
+  // Navigation is in the top bar on every menu screen.
+  await page.getByTestId("stats").click();
+  await expect(page.getByTestId("stats")).toHaveAttribute("aria-current", "page");
+  await page.getByTestId("settings").click();
+  await expect(page.getByRole("tab", { selected: true })).toHaveText("Profilis");
+  await page.getByTestId("tab-learning").click();
+  await expect(page.getByTestId("layout-chip")).toBeVisible();
+  // Switch player from the menu.
+  await page.getByTestId("profile-menu").click();
+  await page.getByRole("menuitemradio", { name: /Jonas/ }).click();
+  await expect(page.getByTestId("profile-menu")).toContainText("Jonas");
+  await page.getByTestId("nav-home").click();
+  await expect(page.locator(".kl-hero-text")).toContainText("Jonas");
+  // New player straight from the menu.
+  await page.getByTestId("profile-menu").click();
+  await page.getByTestId("new-profile").click();
+  await expect(page.locator("input.kl-input")).toBeVisible();
+});

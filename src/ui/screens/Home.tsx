@@ -6,19 +6,17 @@ import { sentencesAvailable } from "../../core/exercise/sentences";
 import { getLanguage } from "../../core/languages/languages";
 import { JourneyMap } from "../journey/JourneyMap";
 import { formatPercent, keyLabel, type Translator } from "../../i18n/strings";
-import { orderFor, progressFor, selectProfile, updateProfile, useSave } from "../store";
+import { orderFor, progressFor, updateProfile } from "../store";
 import { MODE_LABEL } from "./SettingsScreen";
 import { targetMsPerChar } from "../../core/learning/config";
 import { unlockProgress } from "../../core/learning/unlockProgress";
 import { unlockLine } from "../unlockText";
 
-export function Home({ profile, t, onPlay, onSentences, onSettings, onNewProfile, onWardrobe, onSpeedTest, onStats, onLeaderboard }: {
-  profile: Profile; t: Translator; onPlay: () => void; onSentences: () => void; onSettings: () => void; onNewProfile: () => void; onWardrobe: () => void;
-  onSpeedTest: () => void; onStats: () => void; onLeaderboard: () => void;
+export function Home({ profile, t, onPlay, onSentences, onSpeedTest }: {
+  profile: Profile; t: Translator; onPlay: () => void; onSentences: () => void; onSpeedTest: () => void;
 }) {
   const rewardsOn = profile.settings.showRewards;
   const eq = rewardsOn ? profile.rewards.equipped : { hat: null, palette: null, monster: null };
-  const save = useSave();
   const order = orderFor(profile.settings);
   const progress = progressFor(profile);
   const active = activeKeys(progress, order);
@@ -35,34 +33,6 @@ export function Home({ profile, t, onPlay, onSentences, onSettings, onNewProfile
 
   return (
     <main className="kl-page kl-home">
-      <header className="kl-topbar">
-        <div className="kl-brand-small">
-          <span className="kl-logo" aria-hidden="true">K</span>
-          <span>Keyling</span>
-        </div>
-        <nav className="kl-topbar-actions" aria-label={t("menu")}>
-          {save.profiles.length > 1 && (
-            <label className="kl-profile-switch">
-              <span className="kl-visually-hidden">{t("switchProfile")}</span>
-              <select value={profile.id} onChange={(e) => selectProfile(e.target.value)}>
-                {save.profiles.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          {rewardsOn && (
-            <button className="kl-btn kl-btn-ghost" onClick={onWardrobe} data-testid="wardrobe">
-              {t("wardrobe")} <span className="kl-badge">{profile.rewards.earned.length}</span>
-            </button>
-          )}
-          <button className="kl-btn kl-btn-ghost" onClick={onStats} data-testid="stats">{t("stats")}</button>
-          <button className="kl-btn kl-btn-ghost" onClick={onLeaderboard} data-testid="leaderboard-btn">{t("leaderboard")}</button>
-          <button className="kl-btn kl-btn-ghost" onClick={onNewProfile}>{t("newProfile")}</button>
-          <button className="kl-btn kl-btn-ghost" onClick={onSettings} data-testid="settings">{t("settings")}</button>
-        </nav>
-      </header>
-
       <section className="kl-hero">
         <div className="kl-hero-art">
           <JourneyMap journey={journey} t={t} avatar={profile.avatar} hat={eq.hat} palette={eq.palette} monster={eq.monster} />

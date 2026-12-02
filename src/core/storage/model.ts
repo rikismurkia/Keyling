@@ -33,9 +33,16 @@ export interface Settings {
  * playful: bright and round, cute characters, a friendly monster, nothing startling.
  * bold: the standard diorama with the most dramatic chase (pulse when close, shake when caught).
  * minimal: quiet neutral theme, plain characters, threat and defeat shown only as information.
+ * paper: warm off-white with ink-dark type, an editorial take on the paper diorama; quiet like minimal.
+ * night: a dark, low-glare theme for evenings; quiet like minimal.
  */
-export const LOOKS = ["playful", "bold", "minimal"] as const;
+export const LOOKS = ["playful", "bold", "minimal", "paper", "night"] as const;
 export type Look = (typeof LOOKS)[number];
+
+/** Looks that keep the chase informational: muted characters, no claws, no shaking. */
+export function quietLook(look: Look): boolean {
+  return look === "minimal" || look === "paper" || look === "night";
+}
 
 export const SESSION_MINUTES = [3, 5, 10] as const;
 export type SessionMinutes = (typeof SESSION_MINUTES)[number];
@@ -49,8 +56,17 @@ export function audienceDefaults(a: Audience): Pick<Settings, "pace" | "sessionM
   return { pace: "steady", sessionMinutes: 5, largeText: false, look: "minimal" };
 }
 
-export const AVATARS = ["fox", "owl", "frog", "cat", "bear", "bunny"] as const;
+/** Origami animals: friendly characters, the default for children. */
+export const ANIMAL_AVATARS = ["fox", "owl", "frog", "cat", "bear", "bunny"] as const;
+/** Paper figures and folded objects: neutral avatars that suit any age. */
+export const FIGURE_AVATARS = ["figure", "robot", "crane", "plane", "boat", "star"] as const;
+export const AVATARS = [...ANIMAL_AVATARS, ...FIGURE_AVATARS] as const;
 export type Avatar = (typeof AVATARS)[number];
+
+/** The avatar picked first for a new profile of this audience. */
+export function audienceAvatar(a: Audience): Avatar {
+  return a === "adult" ? "figure" : "fox";
+}
 
 export interface Profile {
   id: string;

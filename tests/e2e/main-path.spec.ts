@@ -92,6 +92,7 @@ test("the exercise language picks the matching keyboard layout", async ({ page }
   await page.goto("/");
   await page.locator("input.kl-input").fill("Jonas");
   await page.locator("form button[type=submit]").click();
+  await page.locator("form button[type=submit]").click();
   // Lithuanian exercises: only the Lithuanian layout, no way to pick US QWERTY.
   await expect(page.getByTestId("layout-chip")).toContainText("Lietuvių (numerinė)");
   await expect(page.getByLabel(/US QWERTY/)).toHaveCount(0);

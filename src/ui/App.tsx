@@ -15,6 +15,7 @@ import { StatsScreen } from "./screens/StatsScreen";
 import { LeaderboardScreen } from "./screens/LeaderboardScreen";
 import { activeProfile, updateProfile, useSave, useSaveOk } from "./store";
 import { LookContext } from "../scene/Characters";
+import { AppBar, type NavTarget } from "./AppBar";
 import type { Look } from "../core/storage/model";
 
 type Screen = "home" | "game" | "results" | "settings" | "newProfile" | "wardrobe" | "speedTest" | "stats" | "leaderboard";
@@ -106,7 +107,25 @@ function Screens() {
     setScreen("results");
   }, []);
 
-  return <LookContext.Provider value={look}>{body()}</LookContext.Provider>;
+  const navScreens: Screen[] = ["home", "stats", "leaderboard", "wardrobe", "settings", "speedTest"];
+  const showBar = !!profile && !onboarding && profile.introDone && !profile.placementPending && navScreens.includes(screen);
+  const current: NavTarget | null = screen === "speedTest" ? "leaderboard" : navScreens.includes(screen) ? (screen as NavTarget) : null;
+
+  return (
+    <LookContext.Provider value={look}>
+      {showBar && profile && (
+        <AppBar
+          profile={profile}
+          profiles={save.profiles}
+          current={current}
+          t={t}
+          onNavigate={(to) => setScreen(to)}
+          onNewProfile={() => setScreen("newProfile")}
+        />
+      )}
+      {body()}
+    </LookContext.Provider>
+  );
 
   function body() {
   if (!profile || screen === "newProfile") {
@@ -153,7 +172,7 @@ function Screens() {
     case "wardrobe":
       return <Wardrobe profile={profile} t={t} onDone={() => setScreen("home")} />;
     case "settings":
-      return <SettingsScreen profile={profile} onDone={() => setScreen("home")} />;
+      return <SettingsScreen key={profile.id} profile={profile} onDone={() => setScreen("home")} />;
     default:
       return (
         <Home
@@ -161,12 +180,7 @@ function Screens() {
           t={t}
           onPlay={() => play("keys")}
           onSentences={() => play("sentences")}
-          onSettings={() => setScreen("settings")}
-          onWardrobe={() => setScreen("wardrobe")}
           onSpeedTest={() => setScreen("speedTest")}
-          onStats={() => setScreen("stats")}
-          onLeaderboard={() => setScreen("leaderboard")}
-          onNewProfile={() => setScreen("newProfile")}
         />
       );
   }
