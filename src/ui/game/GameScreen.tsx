@@ -250,7 +250,7 @@ export function GameScreen({ profile, content = "keys", t, reducedMotion, onExit
         onPaste={(e) => e.preventDefault()}
         onBlur={(e) => {
           // Clicking a HUD button is fine; leaving the game area pauses.
-          if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) controller.pause("blur");
+          if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) controller.blur();
         }}
         onCompositionEnd={(e) => controller.composition(e.data)}
         {...inert}
