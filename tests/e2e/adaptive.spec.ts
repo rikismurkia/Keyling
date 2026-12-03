@@ -26,6 +26,7 @@ test("skill check unlocks what the player already knows", async ({ page }) => {
   await page.goto("/");
   await page.locator("input.kl-input").fill("Rūta");
   await page.locator("form button[type=submit]").click();
+  await page.locator("form button[type=submit]").click();
   await page.getByLabel("Jau šiek tiek moku: trumpas patikrinimas").check();
   await page.locator("form button[type=submit]").click();
   await page.locator(".kl-intro button.kl-btn-primary").click();

@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import type { Avatar, Look } from "../core/storage/model";
+import { quietLook, type Avatar, type Look } from "../core/storage/model";
 
 /**
  * The visual style of the active profile. Characters read it from context so
@@ -43,7 +43,16 @@ const PALETTES: Record<Avatar, Palette> = {
   cat: { light: "#b8c1d2", mid: "#9ea8bd", dark: "#828ca3", belly: "#eef0f6" },
   bear: { light: "#d6ae84", mid: "#c19569", dark: "#a47a51", belly: "#f3e3cd" },
   bunny: { light: "#f6dde7", mid: "#ebc4d3", dark: "#d6a5b9", belly: "#fff6f9" },
+  figure: { light: "#d9cfc2", mid: "#c3b6a6", dark: "#a69785", belly: "#efe8de" },
+  robot: { light: "#b7c7cf", mid: "#9cb0ba", dark: "#7f95a1", belly: "#e3ebef", accent: "#e39a5b" },
+  crane: { light: "#f1ece4", mid: "#ddd5c9", dark: "#c3b8a8", belly: "#faf7f2", accent: "#d9604c" },
+  plane: { light: "#f4f6f8", mid: "#d8dee5", dark: "#b6c0cb", belly: "#ffffff" },
+  boat: { light: "#e9dcc4", mid: "#d4c19e", dark: "#b9a37c", belly: "#f6efe2", accent: "#5f8fb0" },
+  star: { light: "#f3d98a", mid: "#e6c264", dark: "#cfa64a", belly: "#fbf0cf" },
 };
+
+/** Folded objects: no legs or face, they glide, bob and wobble instead of walking. */
+const OBJECT_AVATARS: ReadonlySet<Avatar> = new Set<Avatar>(["crane", "plane", "boat", "star"]);
 
 /** Colour variants unlocked as rewards; the belly keeps the avatar's own colour. */
 const PALETTE_VARIANTS: Record<string, Pick<Palette, "light" | "mid" | "dark">> = {
@@ -171,6 +180,18 @@ function Ears({ avatar, c }: { avatar: Avatar; c: Palette }) {
           <Pair p={[19, 22, 21, 12, 28, 8, 35, 12, 35, 20]} l={c.light} r={c.mid} />
         </g>
       );
+    case "robot":
+      return (
+        <g className="kl-p-ears">
+          <path d="M40 13 L40 4" stroke={c.dark} strokeWidth="1.6" />
+          <circle cx="40" cy="3" r="2.6" fill={c.accent} />
+          <rect x="16" y="24" width="4" height="9" rx="1" fill={c.dark} />
+          <rect x="60" y="24" width="4" height="9" rx="1" fill={c.dark} />
+        </g>
+      );
+    default:
+      // The paper figure has a plain folded head, nothing on top.
+      return null;
   }
 }
 
@@ -215,7 +236,31 @@ function Face({ avatar, c, mood, look }: { avatar: Avatar; c: Palette; mood: Pla
   const eyeX = avatar === "frog" ? 13 : 9;
   // The playful look never shows a sad face: a slip is no reason to feel bad.
   const sad = look !== "playful" && (mood === "oops" || mood === "bumped");
-  const eyeR = (avatar === "owl" ? 3.4 : 2.8) + (look === "playful" ? 0.9 : look === "minimal" ? -0.7 : 0);
+  const quiet = quietLook(look);
+  const eyeR = (avatar === "owl" ? 3.4 : 2.8) + (look === "playful" ? 0.9 : quiet ? -0.7 : 0);
+  if (avatar === "robot") {
+    return (
+      <g className="kl-p-face">
+        <rect x="24" y="22" width="32" height="13" rx="3" fill="#2f3a45" opacity="0.9" />
+        <g className="kl-p-eyes">
+          <rect className="kl-p-eye" x="28" y="25.5" width="7" height={sad ? 3 : 6} rx="1.5" fill="#9fe3d0" />
+          <rect className="kl-p-eye" x="45" y="25.5" width="7" height={sad ? 3 : 6} rx="1.5" fill="#9fe3d0" />
+        </g>
+        <path d={sad ? "M34 42 L46 42" : "M33 40 Q40 44 47 40"} fill="none" stroke="#2f3a45" strokeWidth="1.4" strokeLinecap="round" />
+      </g>
+    );
+  }
+  if (avatar === "figure") {
+    return (
+      <g className="kl-p-face">
+        <g className="kl-p-eyes">
+          <circle className="kl-p-eye" cx="33" cy="30" r="1.9" fill="#2f3a45" />
+          <circle className="kl-p-eye" cx="47" cy="30" r="1.9" fill="#2f3a45" />
+        </g>
+        <path d={sad ? "M37 40 Q40 38.5 43 40" : "M37 38.5 Q40 40.5 43 38.5"} fill="none" stroke="#2f3a45" strokeWidth="1.2" strokeLinecap="round" />
+      </g>
+    );
+  }
   return (
     <g className="kl-p-face">
       {avatar === "fox" && <Pair p={[27, 34, 40, 34, 40, 47]} l={c.belly} r="#f1e2d0" />}
@@ -234,7 +279,7 @@ function Face({ avatar, c, mood, look }: { avatar: Avatar; c: Palette; mood: Pla
       <g className="kl-p-eyes">
         <circle className="kl-p-eye" cx={40 - eyeX} cy={eyeY} r={eyeR} fill="#2f3a45" />
         <circle className="kl-p-eye" cx={40 + eyeX} cy={eyeY} r={eyeR} fill="#2f3a45" />
-        {look !== "minimal" && (
+        {!quiet && (
           <>
             <circle cx={40 - eyeX + 1} cy={eyeY - 1} r={look === "playful" ? 1.3 : 0.9} fill="#fff" />
             <circle cx={40 + eyeX + 1} cy={eyeY - 1} r={look === "playful" ? 1.3 : 0.9} fill="#fff" />
@@ -262,14 +307,83 @@ function Face({ avatar, c, mood, look }: { avatar: Avatar; c: Palette; mood: Pla
 
 export type PlayerMood = "idle" | "hop" | "oops" | "bumped";
 
+/** Star points around (cx, cy): outer radius R, inner r. */
+function starPoints(cx: number, cy: number, R: number, r: number): [number, number][] {
+  return Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const d = i % 2 === 0 ? R : r;
+    return [cx + Math.cos(a) * d, cy + Math.sin(a) * d] as [number, number];
+  });
+}
+
+function FoldedObject({ avatar, c }: { avatar: Avatar; c: Palette }) {
+  switch (avatar) {
+    case "plane":
+      return (
+        <g>
+          <polygon points={pts(6, 50, 74, 36, 32, 56)} fill={c.light} />
+          <polygon points={pts(32, 56, 74, 36, 36, 66)} fill={c.mid} />
+          <polygon points={pts(6, 50, 32, 56, 24, 61)} fill={c.dark} />
+          <path d="M32 56 L74 36" stroke={c.dark} strokeWidth="0.8" opacity="0.6" />
+        </g>
+      );
+    case "crane":
+      return (
+        <g>
+          <polygon points={pts(40, 54, 26, 14, 47, 44)} fill={c.light} />
+          <polygon points={pts(40, 54, 60, 18, 49, 46)} fill={c.mid} />
+          <polygon points={pts(22, 62, 40, 50, 58, 62, 40, 70)} fill={c.mid} />
+          <polygon points={pts(22, 62, 40, 50, 40, 70)} fill={c.light} />
+          <polygon points={pts(28, 62, 12, 36, 32, 58)} fill={c.dark} />
+          <polygon points={pts(12, 36, 5, 42, 14, 40)} fill={c.accent ?? c.dark} />
+          <polygon points={pts(52, 62, 74, 38, 57, 59)} fill={c.dark} />
+        </g>
+      );
+    case "boat":
+      return (
+        <g>
+          <polygon points={pts(40, 22, 40, 62, 18, 62)} fill={c.light} />
+          <polygon points={pts(40, 22, 60, 62, 40, 62)} fill={c.mid} />
+          <polygon points={pts(6, 62, 74, 62, 62, 80, 18, 80)} fill={c.accent ?? c.mid} />
+          <polygon points={pts(40, 62, 74, 62, 62, 80, 40, 80)} fill="rgba(0,0,0,.14)" />
+        </g>
+      );
+    case "star": {
+      const p = starPoints(40, 52, 28, 12);
+      const facets: ReactNode[] = [];
+      for (let i = 0; i < 10; i += 2) {
+        const tip = p[i]!, before = p[(i + 9) % 10]!, after = p[i + 1]!;
+        facets.push(<polygon key={`a${i}`} points={pts(40, 52, before[0], before[1], tip[0], tip[1])} fill={c.light} />);
+        facets.push(<polygon key={`b${i}`} points={pts(40, 52, tip[0], tip[1], after[0], after[1])} fill={c.dark} />);
+      }
+      return <g>{facets}</g>;
+    }
+    default:
+      return null;
+  }
+}
+
 export function PlayerCharacter({ avatar, mood, size = 80, hat = null, palette = null }: {
   avatar: Avatar; mood: PlayerMood; size?: number; hat?: string | null; palette?: string | null;
 }) {
   const look = useContext(LookContext);
   const variant = palette ? PALETTE_VARIANTS[palette] : undefined;
   const full = variant ? { ...PALETTES[avatar], ...variant } : PALETTES[avatar];
-  const c = look === "minimal" ? muteAll(full) : full;
+  const c = quietLook(look) ? muteAll(full) : full;
   const wide = avatar === "frog" ? 3 : 0;
+  if (OBJECT_AVATARS.has(avatar)) {
+    return (
+      <svg className={`kl-player kl-p-${avatar} kl-p-object mood-${mood} look-${look}`} data-look={look} viewBox="0 -10 80 102" width={size} height={size * 1.275} aria-hidden="true">
+        <ellipse className="kl-shadow" cx="40" cy="89" rx="16" ry="3" fill="rgba(60,50,40,.14)" />
+        <g className="kl-p-rig">
+          <g className="kl-p-head kl-p-float">
+            <FoldedObject avatar={avatar} c={c} />
+          </g>
+        </g>
+      </svg>
+    );
+  }
+  const robot = avatar === "robot";
   return (
     <svg className={`kl-player kl-p-${avatar} mood-${mood} look-${look}`} data-look={look} viewBox="0 -10 80 102" width={size} height={size * 1.275} aria-hidden="true">
       <ellipse className="kl-shadow" cx="40" cy="89" rx="20" ry="3.5" fill="rgba(60,50,40,.18)" />
@@ -300,10 +414,20 @@ export function PlayerCharacter({ avatar, mood, size = 80, hat = null, palette =
         {/* Playful: a bigger head reads as younger and cuter. */}
         <g className="kl-p-head" transform={look === "playful" ? "translate(40 47) scale(1.14) translate(-40 -47)" : undefined}>
           <Ears avatar={avatar} c={c} />
-          {/* faceted head: light upper-left, dark lower-right */}
-          <Pair p={[40, 12, 20 - wide, 22, 40, 31]} l={c.light} r={c.mid} />
-          <Pair p={[20 - wide, 22, 18 - wide, 36, 40, 31]} l={c.mid} r={c.dark} />
-          <Pair p={[18 - wide, 36, 40, 47, 40, 31]} l={c.light} r={c.mid} />
+          {robot ? (
+            <>
+              {/* a folded paper box for a head */}
+              <Pair p={[40, 13, 20, 15, 20, 44, 40, 46]} l={c.light} r={c.mid} />
+              <polygon points={pts(20, 15, 40, 13, 60, 15, 40, 18)} fill={c.belly} opacity="0.7" />
+            </>
+          ) : (
+            <>
+              {/* faceted head: light upper-left, dark lower-right */}
+              <Pair p={[40, 12, 20 - wide, 22, 40, 31]} l={c.light} r={c.mid} />
+              <Pair p={[20 - wide, 22, 18 - wide, 36, 40, 31]} l={c.mid} r={c.dark} />
+              <Pair p={[18 - wide, 36, 40, 47, 40, 31]} l={c.light} r={c.mid} />
+            </>
+          )}
           <Face avatar={avatar} c={c} mood={mood} look={look} />
           {hat && hat !== "scarf" && <Hat id={hat} avatar={avatar} />}
         </g>
@@ -325,10 +449,11 @@ export type MonsterVariant = keyof typeof MONSTER_PALETTES;
 export function Monster({ mood, size = 120, variant = "lilac" }: { mood: MonsterMood; size?: number; variant?: string | null }) {
   const look = useContext(LookContext);
   const base = MONSTER_PALETTES[(variant ?? "lilac") as MonsterVariant] ?? MONSTER_PALETTES.lilac;
-  const pal = look === "minimal" ? muteAll({ ...base }) : base;
+  const quiet = quietLook(look);
+  const pal = quiet ? muteAll({ ...base }) : base;
   // Only the bold look opens the jaws when the monster is close.
   const wide = look === "bold" && (mood === "close" || mood === "bump");
-  const eyeR = look === "minimal" ? 6 : 9;
+  const eyeR = quiet ? 6 : 9;
   return (
     <svg className={`kl-monster mood-${mood} look-${look}`} data-look={look} viewBox="0 0 130 120" width={size} height={size * 0.92} aria-hidden="true">
       <ellipse cx="65" cy="114" rx="40" ry="5" fill="rgba(60,50,40,.18)" className="kl-shadow" />
@@ -338,7 +463,7 @@ export function Monster({ mood, size = 120, variant = "lilac" }: { mood: Monster
       </g>
       <g className="kl-monster-body">
         {/* arms: paper claws only in the bold look, round mittens when playful, none when minimal */}
-        {look !== "minimal" && (
+        {!quiet && (
           <>
             <g className="kl-m-arm kl-m-arm-l">
               <polygon points={pts(26, 52, 8, 70, 13, 77, 28, 66)} fill={pal.d} />
@@ -372,7 +497,7 @@ export function Monster({ mood, size = 120, variant = "lilac" }: { mood: Monster
             <circle cx="94" cy="22" r="11" fill={pal.e} />
             <circle cx="94" cy="22" r="5.5" fill={pal.c} />
           </g>
-        ) : look === "minimal" ? (
+        ) : quiet ? (
           <g className="kl-m-horns">
             <path d="M40 30 L36 16 L50 25 Z" fill={pal.d} />
             <path d="M90 30 L94 16 L80 25 Z" fill={pal.e} />
@@ -397,8 +522,8 @@ export function Monster({ mood, size = 120, variant = "lilac" }: { mood: Monster
           <ellipse cx="50" cy="56" rx={wide ? 10 : eyeR} ry={wide ? 11 : eyeR} fill="#fffaf2" />
           <ellipse cx="80" cy="56" rx={wide ? 10 : eyeR} ry={wide ? 11 : eyeR} fill="#fffaf2" />
           <g className="kl-m-pupils">
-            <circle cx={mood === "tired" ? 50 : 52} cy={mood === "tired" ? 59 : 57} r={look === "playful" ? 5 : look === "minimal" ? 3 : 4.2} fill="#2f3a45" />
-            <circle cx={mood === "tired" ? 80 : 82} cy={mood === "tired" ? 59 : 57} r={look === "playful" ? 5 : look === "minimal" ? 3 : 4.2} fill="#2f3a45" />
+            <circle cx={mood === "tired" ? 50 : 52} cy={mood === "tired" ? 59 : 57} r={look === "playful" ? 5 : quiet ? 3 : 4.2} fill="#2f3a45" />
+            <circle cx={mood === "tired" ? 80 : 82} cy={mood === "tired" ? 59 : 57} r={look === "playful" ? 5 : quiet ? 3 : 4.2} fill="#2f3a45" />
             {look === "playful" && (
               <>
                 <circle cx="54" cy="55" r="1.6" fill="#fff" />
@@ -424,7 +549,7 @@ export function Monster({ mood, size = 120, variant = "lilac" }: { mood: Monster
             <path className="kl-m-mouth" d="M53 78 Q65 90 77 78" fill="none" stroke="#fffaf2" strokeWidth="3" strokeLinecap="round" />
           </>
         )}
-        {look === "minimal" && <path className="kl-m-mouth" d="M55 82 L75 82" fill="none" stroke="#fffaf2" strokeWidth="2.5" strokeLinecap="round" />}
+        {quiet && <path className="kl-m-mouth" d="M55 82 L75 82" fill="none" stroke="#fffaf2" strokeWidth="2.5" strokeLinecap="round" />}
         {/* zigzag mouth with teeth */}
         {look === "bold" && <path
           className="kl-m-mouth"

@@ -27,6 +27,7 @@ test("rewards can be switched off", async ({ page }) => {
   await page.getByRole("button", { name: "Baigti sesiją" }).click();
   await page.getByRole("button", { name: "Į pradžią" }).click();
   await page.getByRole("button", { name: "Nustatymai" }).click();
+  await page.getByTestId("tab-comfort").click();
   await page.getByLabel("Rodyti pasiekimus ir apdovanojimus").uncheck();
   await page.getByRole("button", { name: "Baigti", exact: true }).click();
   await expect(page.getByTestId("wardrobe")).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expectedChar, findStroke, layoutChars, LAYOUTS, ltNumeric, modifierCodes, usQwerty } from "./layouts";
+import { expectedChar, findStroke, layoutChars, layoutForLanguage, LAYOUTS, layoutsFor, ltNumeric, modifierCodes, usQwerty } from "./layouts";
 
 describe("layouts", () => {
   it("have unique key codes and every learning-order char is typable", () => {
@@ -57,5 +57,19 @@ describe("layouts", () => {
       "L5", "L4", "L3", "L2", "R2", "R3", "R4", "R5",
     ]);
     expect(findStroke(usQwerty, "f")!.key.homing).toBe(true);
+  });
+});
+
+describe("layout follows the exercise language", () => {
+  it("every verified layout belongs to exactly one exercise language", () => {
+    expect(layoutsFor("lt").map((l) => l.id)).toEqual(["lt-numeric"]);
+    expect(layoutsFor("en").map((l) => l.id)).toEqual(["us-qwerty"]);
+  });
+
+  it("switching language switches to a layout of that language", () => {
+    expect(layoutForLanguage("en", "lt-numeric")).toBe("us-qwerty");
+    expect(layoutForLanguage("lt", "us-qwerty")).toBe("lt-numeric");
+    expect(layoutForLanguage("lt", "lt-numeric")).toBe("lt-numeric");
+    expect(layoutForLanguage("en")).toBe("us-qwerty");
   });
 });

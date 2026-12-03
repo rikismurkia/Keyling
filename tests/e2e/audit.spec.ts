@@ -61,6 +61,7 @@ test("younger child preset: gentle pace, short sessions, larger text", async ({ 
   await page.getByTestId("audience-child").click();
   await page.locator("form button[type=submit]").click();
   await page.locator("form button[type=submit]").click();
+  await page.locator("form button[type=submit]").click();
   const s = await page.evaluate(() => JSON.parse(localStorage.getItem("keyling:save")!).profiles[0].settings);
   expect(s.pace).toBe("gentle");
   expect(s.sessionMinutes).toBe(3);
@@ -73,7 +74,8 @@ test("importing asks before replacing profiles", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.locator(".kl-overlay .kl-btn").nth(1).click();
   await page.locator(".kl-card-actions .kl-btn").first().click();
-  await page.locator(".kl-topbar-actions button").last().click();
+  await page.getByTestId("settings").click();
+  await page.getByTestId("tab-data").click();
   const data = { app: "keyling", version: 1, deviceUiLanguage: "lt", activeProfileId: "x", profiles: [{ id: "x", name: "Importuotas", introDone: true }] };
   await page.locator("input[type=file]").setInputFiles({ name: "k.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) });
   await expect(page.getByTestId("import-confirm")).toContainText("Importuotas");

@@ -9,6 +9,7 @@ async function start(page: Page, audience: "child" | "teen" | "adult") {
 async function intoGame(page: Page) {
   await page.locator("form button[type=submit]").click();
   await page.locator("form button[type=submit]").click();
+  await page.locator("form button[type=submit]").click();
   await page.locator(".kl-intro button.kl-btn-primary").click();
   await page.getByTestId("play-area").waitFor();
 }
@@ -16,13 +17,18 @@ async function intoGame(page: Page) {
 test("the audience sets the look at once: theme and avatars change while choosing", async ({ page }) => {
   await start(page, "child");
   await expect(page.locator("html")).toHaveAttribute("data-look", "playful");
-  await expect(page.locator(".kl-avatar svg").first()).toHaveAttribute("data-look", "playful");
   const playfulPaper = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim());
   await page.getByTestId("audience-adult").click();
   await expect(page.locator("html")).toHaveAttribute("data-look", "minimal");
-  await expect(page.locator(".kl-avatar svg").first()).toHaveAttribute("data-look", "minimal");
   const minimalPaper = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim());
   expect(minimalPaper).not.toBe(playfulPaper);
+  // Adults start with neutral figures instead of animals, drawn in the chosen look.
+  await page.locator("form button[type=submit]").click();
+  await expect(page.getByTestId("avatar-figure")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".kl-avatar svg").first()).toHaveAttribute("data-look", "minimal");
+  // Any look can be picked here and the page wears it at once.
+  await page.getByTestId("look-night").check({ force: true });
+  await expect(page.locator("html")).toHaveAttribute("data-look", "night");
 });
 
 test("playful look: friendly monster without claws or teeth, no shake or flash when caught", async ({ page }) => {
@@ -74,7 +80,8 @@ test("minimal look: plain monster, no effects; the look can be changed in settin
   await page.locator(".kl-card-actions .kl-btn").first().click();
   await page.getByTestId("journey").waitFor();
   await page.getByTestId("settings").click();
-  await page.getByTestId("look-playful").check();
+  await page.getByTestId("tab-look").click();
+  await page.getByTestId("look-playful").check({ force: true });
   await expect(page.locator("html")).toHaveAttribute("data-look", "playful");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-look", "playful");

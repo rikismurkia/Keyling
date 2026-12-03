@@ -13,6 +13,8 @@ export async function onboard(page: Page, opts: { name?: string; ui?: "lt" | "en
   await page.goto("/");
   if (opts.ui === "en") await page.getByRole("button", { name: "English" }).click();
   await page.locator("input.kl-input").fill(opts.name ?? "Ona");
+  // Three onboarding steps: about you, look, learning.
+  await page.locator("form button[type=submit]").click();
   await page.locator("form button[type=submit]").click();
   await page.locator("form button[type=submit]").click();
   await page.locator(".kl-intro button.kl-btn-primary").click();

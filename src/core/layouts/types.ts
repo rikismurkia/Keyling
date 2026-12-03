@@ -54,6 +54,11 @@ export interface Layout extends LayoutStatus {
   /** Exact variant naming so nobody confuses it with a similar layout. */
   variant: string;
   geometry: "ansi";
+  /**
+   * The exercise language this layout is for. Lithuanian exercises are only
+   * typed on a Lithuanian layout and English ones only on an English layout.
+   */
+  language: "lt" | "en";
   keys: readonly KeyDef[];
   /**
    * Teaching order: groups of characters introduced together, in order.

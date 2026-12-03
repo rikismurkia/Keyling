@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { Profile } from "../../core/storage/model";
+import { quietLook, type Profile } from "../../core/storage/model";
 import { Backdrop, biomeFor, sceneStyle, type BiomeId } from "../../scene/Backdrop";
 import { Monster, PlayerCharacter, type MonsterMood, type PlayerMood } from "../../scene/Characters";
 import { Hands } from "../../scene/Hands";
@@ -148,7 +148,7 @@ export function GameScreen({ profile, content = "keys", t, reducedMotion, onExit
   }, [controller, reducedMotion, s.mode]);
 
   // Words follow the look too: reassuring for the playful one, matter-of-fact for the minimal one.
-  const lookSuffix = s.look === "playful" ? "_playful" : s.look === "minimal" ? "_minimal" : "";
+  const lookSuffix = s.look === "playful" ? "_playful" : quietLook(s.look) ? "_minimal" : "";
   const recentFeedback = view.feedback && performance.now() - view.feedback.at < 700 ? view.feedback : null;
   const playerMood: PlayerMood =
     view.caughtAt && performance.now() - view.caughtAt < 1200 ? "bumped" : recentFeedback?.kind === "wrong" ? "oops" : recentFeedback?.kind === "correct" ? "hop" : "idle";
